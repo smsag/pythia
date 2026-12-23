@@ -22,6 +22,14 @@ export const NO_UPSTREAM = new Set([
 	// the committed price is kept by the user's decision, not remapped to
 	// Mistral Small 4, which may bill differently.
 	"magistral-small-latest",
+	// Dropped from models.dev between 2026-11-23 and 2026-11-30, with no renamed
+	// row in sight; both weekly workflows failed on them until they were listed
+	// here (engineering-review #253 is the first such case).
+	"gpt-4.1-nano",
+	"o3-pro",
+	"o3",
+	"o3-mini",
+	"o4-mini",
 ]);
 
 /** The catalog: `{ id, provider }` per model — hidden ones included, since a

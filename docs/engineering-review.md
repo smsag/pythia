@@ -1,6 +1,8 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel and slide down to close. The conversation list's last rows and the action sheet's last item ended under Obsidian's bottom bar; same fix, now held by a test. Other dialogs are open (D-85).*
+*Updated: 2026-12-23 — **The price and catalog workflows had failed since 2026-11-30.** Five OpenAI models left models.dev; they are in `NO_UPSTREAM` now.*
+
+*Previously, 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel and slide down to close. The conversation list's last rows and the action sheet's last item ended under Obsidian's bottom bar; same fix, now held by a test. Other dialogs are open (D-85).*
 
 *Previously, 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
 
@@ -2312,3 +2314,14 @@ An xhigh review of the first version. Twelve findings, all addressed in the same
 
 **Open.** The Vizardry fix has not been verified on the iPhone yet.
 
+---
+
+## Price and catalog workflows failing since 2026-11-30 (2026-12-23)
+
+**Symptom.** *Update list prices* and *Update model catalog* failed four Mondays in a row, and again when started by hand.
+
+**Cause.** models.dev stopped listing `gpt-4.1-nano`, `o3-pro`, `o3`, `o3-mini` and `o4-mini`. A catalog model with no upstream row stops the run by design, and it stops the update of every other model with it.
+
+**Fix.** The five are in `NO_UPSTREAM` (`scripts/modelsDev.mjs`): committed values kept, and the run says so, as for Magistral Small. Both scripts then ran locally; the new prices and Mistral Large's context window are in the same commit.
+
+**Open.** `o3` and `o3-pro` are still offered in the picker. A model on `NO_UPSTREAM` is never reported as deprecated, so nothing will raise it again: hiding them is a decision.
