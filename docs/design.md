@@ -1,6 +1,6 @@
 # Pythia — Design System
 
-*Last updated: 2026-12-23 — ADR-262: conversation settings are drawn over the chat (`.p-conv-settings`) and slide down to close; the chevron at the top edge is `.pb-icon.is-nav`, 72×32px on touch.*
+*Last updated: 2026-12-23 — ADR-262: conversation settings are drawn over the chat (`.p-conv-settings`) and slide down to close; the chevron at the top edge is `.pb-icon.is-nav`, 72×32px on touch. The action sheet (`.p-sheet`) keeps clear of Obsidian's floating bar and of the keyboard.*
 
 *Previously: 2026-12-23 — ADR-261: Send is the right end of the input, a glyph without a caption (`.pb-primary.is-edge`), with a pocket around Obsidian's ✕ on an iPhone.*
 

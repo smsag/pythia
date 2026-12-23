@@ -5715,3 +5715,7 @@ User's idea. The panel covers the chat, so it leaves the way it came: a **chevro
 - The strings moved to `locales/conversationSettings.{en,de}.ts`; `de.ts` was at its size limit.
 
 Driven with real touch events in Chromium: short drag, long drag, start on the chevron, unsaved changes, tap, reduced motion. Not yet confirmed on an iPhone.
+
+### Addendum 2 (2026-12-23): the action sheet had the same fault
+
+Reported with a screenshot: Send's long-press menu docks at the very foot of the sidebar, so Obsidian's bar covered its last row. The same sheet serves the header's ⌄ menu and the effort and language pickers. It now takes the reserve the two panels take, and `padListAboveKeyboard` lifts it when it is opened while typing. `tests/nativeBar.test.ts` lists every surface at `inset: 0` with the element at its foot, and fails on a new one that has no reserve.

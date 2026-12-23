@@ -156,7 +156,8 @@ export const KEYBOARD_SETTLE_MS = 350;
  *
  * The keyboard OVERLAYS the webview rather than resizing it, so `surface` keeps
  * its full height and its last rows sit underneath. Shared by the conversation
- * panel (ADR-152) and the conversation settings (ADR-262). Call
+ * panel (ADR-152), the conversation settings (ADR-262) and the action sheet,
+ * whose `list` is the sheet itself. Call
  * `apply` after a rebuild of the list, `detach` when the surface closes.
  */
 export function padListAboveKeyboard(surface: HTMLElement, list: HTMLElement): { apply: () => void; detach: () => void } {

@@ -3288,13 +3288,13 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
 }
 .p-conv-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--s3) var(--s4); }
 /* Obsidian 1.16 floats its bar over the foot of a phone's sidebar and pads the
-   view for it. A surface at `inset: 0` covers that padding, so its scroll area
-   repeats the reserve, with Obsidian's own numbers; the inline padding of an
+   view for it. A surface at `inset: 0` covers that padding, so its scroll area,
+   or the sheet docked at its foot, repeats the reserve, with Obsidian's own numbers; the inline padding of an
    open keyboard replaces it (`padListAboveKeyboard`). */
-body.has-native-chrome.is-phone:not(.is-android) .workspace-drawer :is(.p-conv-settings-body, .p-history-list) {
+body.has-native-chrome.is-phone:not(.is-android) .workspace-drawer :is(.p-conv-settings-body, .p-history-list, .p-sheet) {
   padding-bottom: calc(var(--native-toolbar-clearance, 76px) + var(--s3));
 }
-body.has-native-chrome.is-phone.is-android .workspace-drawer.has-native-bottom-bar :is(.p-conv-settings-body, .p-history-list) {
+body.has-native-chrome.is-phone.is-android .workspace-drawer.has-native-bottom-bar :is(.p-conv-settings-body, .p-history-list, .p-sheet) {
   padding-bottom: calc(var(--safe-area-inset-bottom, 0px) + 88px);
 }
 @media (prefers-reduced-motion: no-preference) {

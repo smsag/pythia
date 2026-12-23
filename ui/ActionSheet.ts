@@ -1,5 +1,6 @@
 import { setIcon } from "obsidian";
 import { attachSwipeDown } from "./swipeDown";
+import { padListAboveKeyboard } from "./keyboardInset";
 
 /** One selectable row in a bottom action sheet. */
 export interface ActionSheetItem {
@@ -138,11 +139,15 @@ export class ActionSheet {
 			onClose: () => this.close(),
 		});
 
+		// Opened while typing (Send's long press), the keyboard would cover it.
+		const keyboardInset = padListAboveKeyboard(scrim, sheet);
+
 		this.scrim = scrim;
 		this.cleanup = () => {
 			scrim.removeEventListener("pointerdown", onScrimDown);
 			document.removeEventListener("keydown", onKey);
 			detachSwipe();
+			keyboardInset.detach();
 			scrim.remove();
 		};
 	}
