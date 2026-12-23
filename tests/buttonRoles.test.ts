@@ -113,11 +113,11 @@ describe("button roles against Obsidian's button rules (ADR-188)", () => {
 		expect(fill(mount("pb pb-primary p-rewrite-btn"))).toBe(T.accent);
 		expect(fill(mount("pb pb-primary p-compare-keep"))).toBe(T.accent);
 	});
-	it("the settings modal gets the same roles", () => {
-		const seg = mount("pb pb-seg p-effort-seg-btn active", "pythia-modal");
+	it("the conversation settings get the same roles", () => {
+		const seg = mount("pb pb-seg p-effort-seg-btn active");
 		expect(label(seg)).toBe(T.accent);
 		expect(fill(seg)).not.toBe(CORE_FILL);
-		expect(label(mount("pb pb-secondary p-param-advice-btn", "pythia-modal"))).toBe(T.accent);
+		expect(label(mount("pb pb-secondary p-param-advice-btn"))).toBe(T.accent);
 	});
 });
 

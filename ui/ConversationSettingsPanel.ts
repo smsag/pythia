@@ -1,6 +1,7 @@
-import { App, DropdownComponent, Modal, Setting, SliderComponent } from "obsidian";
+import { DropdownComponent, Setting, SliderComponent, setIcon } from "obsidian";
 import type { Conversation, Provider, EffortLevel, OutputLanguage } from "../models/types";
-import { noticeFailure } from "../ui/failureNotice";
+import type { PythiaSettings } from "../models/settings";
+import { noticeFailure } from "./failureNotice";
 import { t } from "../i18n";
 import {
 	KNOWN_MODELS as MODELS_BY_PROVIDER,
@@ -8,42 +9,87 @@ import {
 } from "../models/knownModels";
 import { resolveDefaultMaxTokens } from "../services/promptConstants";
 import { maxTokensAdvice } from "../services/settingsAdvice";
-import { languageOptions, languageOptionLabel } from "../ui/languageOptions";
+import { languageOptions, languageOptionLabel } from "./languageOptions";
+import { attachOutsideDismiss } from "./outsideDismiss";
+import { attachTap } from "./tapActivate";
+import { padListAboveKeyboard } from "./keyboardInset";
 
-export class ConversationSettingsModal extends Modal {
-	private conversation: Conversation;
-	private onSave: (conversation: Conversation) => Promise<void>;
-	private defaultTemperature: number | undefined;
-	private defaultEffort: EffortLevel | undefined;
-	private defaultMaxTokens: number | undefined;
-	private defaultLanguage: OutputLanguage;
+export interface ConversationSettingsHost {
+	/** The view's content pane, which the panel covers. */
+	getContainer(): HTMLElement;
+	/** The conversation the view shows NOW: read again on Save. */
+	getConversation(): Conversation | null;
+	/** The global values this conversation follows where it sets none of its own. */
+	getDefaults(): Pick<PythiaSettings, "temperature" | "effort" | "maxTokens" | "outputLanguage">;
+	save(conversation: Conversation): Promise<void>;
+	/** Focus goes back where the panel was opened from. */
+	onClosed(): void;
+}
 
-	constructor(
-		app: App,
-		conversation: Conversation,
-		onSave: (conversation: Conversation) => Promise<void>,
-		defaultTemperature?: number,
-		defaultEffort?: EffortLevel,
-		defaultMaxTokens?: number,
-		defaultLanguage: OutputLanguage = "auto"
-	) {
-		super(app);
-		this.conversation = conversation;
-		this.onSave = onSave;
-		this.defaultTemperature = defaultTemperature;
-		this.defaultEffort = defaultEffort;
-		this.defaultMaxTokens = defaultMaxTokens;
-		this.defaultLanguage = defaultLanguage;
+/**
+ * A conversation's settings, drawn over the chat inside the panel (ADR-262).
+ *
+ * Not a dialog: on a phone Obsidian 1.16 opens a dialog in the main window,
+ * closes the sidebar for it and leaves its own sidebar button on the dialog's ✕.
+ * Inside the panel nothing of Obsidian's lies over the controls. Values are a
+ * draft until Save; ‹ and Escape leave without saving.
+ */
+export class ConversationSettingsPanel {
+	private cleanup: (() => void) | null = null;
+	private openFor: string | null = null;
+
+	constructor(private readonly host: ConversationSettingsHost) {}
+
+	/** Close without saving. Safe when nothing is open. */
+	close(): void { this.cleanup?.(); }
+
+	/** The view shows another conversation now: a draft for the old one must not outlive it. */
+	closeUnlessFor(conversationId: string | undefined): void {
+		if (this.openFor !== conversationId) this.close();
 	}
 
-	override onOpen(): void {
-		this.modalEl.addClass("pythia-modal");
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl("h3", { text: t("convSettingsTitle") });
+	open(): void {
+		this.close();
+		const conversation = this.host.getConversation();
+		if (!conversation) return;
+		const defaults = this.host.getDefaults();
 
-		let selectedProvider = this.conversation.provider;
-		let selectedModel = this.conversation.model;
+		const panel = this.host.getContainer().createDiv({
+			cls: "p-conv-settings",
+			attr: { role: "region", "aria-label": t("convSettingsTitle") },
+		});
+		const head = panel.createDiv({ cls: "p-conv-settings-head" });
+		const backBtn = head.createEl("button", {
+			cls: "pb pb-icon is-nav p-conv-settings-back",
+			attr: { type: "button", "aria-label": t("convSettingsBack"), title: t("convSettingsBack") },
+		});
+		setIcon(backBtn, "chevron-left");
+		head.createDiv({
+			cls: "p-conv-settings-title",
+			text: t("convSettingsTitle"),
+			attr: { role: "heading", "aria-level": "2" },
+		});
+		const saveBtn = head.createEl("button", { cls: "pb pb-primary p-conv-settings-save", text: t("saveBtn"), attr: { type: "button" } });
+		const contentEl = panel.createDiv({ cls: "p-conv-settings-body" });
+
+		const detachEscape = attachOutsideDismiss(() => true, () => this.close(), { escape: true, pointer: false });
+		const keyboardInset = padListAboveKeyboard(panel, contentEl);
+		this.openFor = conversation.id;
+		this.cleanup = () => {
+			this.cleanup = null;
+			this.openFor = null;
+			detachEscape();
+			keyboardInset.detach();
+			// Only if focus was in here: a panel closed by a conversation switch
+			// must not pull it out of the note being written.
+			const hadFocus = panel.contains(panel.ownerDocument.activeElement);
+			panel.remove();
+			if (hadFocus) this.host.onClosed();
+		};
+		attachTap(backBtn, () => this.close());
+
+		let selectedProvider = conversation.provider;
+		let selectedModel = conversation.model;
 		let customInput: HTMLInputElement | null = null;
 		let modelDropdown: DropdownComponent | null = null;
 		// Reassigned once the temperature/effort Settings exist below; referenced
@@ -120,7 +166,6 @@ export class ConversationSettingsModal extends Modal {
 		const isKnown = knownModels.includes(selectedModel);
 		customInput.value = isKnown ? "" : selectedModel;
 		customInput.style.display = isKnown ? "none" : "";
-		customInput.style.marginLeft = "8px";
 		customInput.addEventListener("input", () => {
 			if (customInput && customInput.value.trim()) {
 				selectedModel = customInput.value.trim();
@@ -130,11 +175,11 @@ export class ConversationSettingsModal extends Modal {
 
 		// Temperature override — defaults to the effective value (conversation override, else global default)
 		let temperatureValue =
-			this.conversation.temperature ?? this.defaultTemperature ?? 1.0;
+			conversation.temperature ?? defaults.temperature ?? 1.0;
 		// True until the user actually moves the slider, so the readout can say
 		// whether the number shown is this conversation's own value or the
 		// inherited default.
-		let temperatureIsDefault = this.conversation.temperature === undefined;
+		let temperatureIsDefault = conversation.temperature === undefined;
 		const temperatureSetting = new Setting(contentEl)
 			.setName(t("convTemperatureLabel"))
 			.setDesc(t("convTemperatureDesc"));
@@ -168,9 +213,9 @@ export class ConversationSettingsModal extends Modal {
 		paintTemperature();
 
 		// Effort override — unlike temperature, defaults to "unset" (not the effective
-		// value): a dropdown can represent "no override", so opening/closing this modal
+		// value): a dropdown can represent "no override", so opening/closing this panel
 		// without touching effort should not silently pin the current default in place.
-		let effortValue: EffortLevel | "" = this.conversation.effort ?? "";
+		let effortValue: EffortLevel | "" = conversation.effort ?? "";
 		const effortSetting = new Setting(contentEl)
 			.setName(t("convEffortLabel"))
 			.setDesc(t("convEffortDesc"));
@@ -186,8 +231,8 @@ export class ConversationSettingsModal extends Modal {
 			medium: t("effortLevelMedium"),
 			high: t("effortLevelHigh"),
 		};
-		const defaultSegLabel = this.defaultEffort
-			? t("effortSegmentDefaultWith", { v: levelLabel[this.defaultEffort] })
+		const defaultSegLabel = defaults.effort
+			? t("effortSegmentDefaultWith", { v: levelLabel[defaults.effort] })
 			: t("effortSegmentDefault");
 		const effortOptions: { value: EffortLevel | ""; label: string }[] = [
 			{ value: "",       label: defaultSegLabel },
@@ -219,9 +264,9 @@ export class ConversationSettingsModal extends Modal {
 		// The default this field falls back to is model-aware, so it has to be read
 		// fresh whenever the model changes — not frozen at open.
 		const resolvedMaxTokens = (): number =>
-			this.defaultMaxTokens ?? resolveDefaultMaxTokens(selectedModel);
-		let maxTokensValue: number | undefined = this.conversation.maxTokens ?? resolvedMaxTokens();
-		let maxTokensIsDefault = this.conversation.maxTokens === undefined;
+			defaults.maxTokens ?? resolveDefaultMaxTokens(selectedModel);
+		let maxTokensValue: number | undefined = conversation.maxTokens ?? resolvedMaxTokens();
+		let maxTokensIsDefault = conversation.maxTokens === undefined;
 		const maxTokensSetting = new Setting(contentEl)
 			.setName(t("convMaxTokensLabel"))
 			.setDesc(t("convMaxTokensDesc"));
@@ -267,7 +312,7 @@ export class ConversationSettingsModal extends Modal {
 		// change. The fix is offered, never applied: "use the default" clears the
 		// override so it follows the model again (principle 6); only when the
 		// global setting itself is the low value does it pin a number.
-		const globalMaxTokens = this.defaultMaxTokens;
+		const globalMaxTokens = defaults.maxTokens;
 		const adviceEl = contentEl.createDiv({ cls: "p-param-advice" });
 		const adviceText = adviceEl.createSpan({ cls: "p-param-advice-text" });
 		const adviceBtn = adviceEl.createEl("button", { cls: "pb pb-secondary p-param-advice-btn" });
@@ -343,14 +388,14 @@ export class ConversationSettingsModal extends Modal {
 		// the global setting pre-selected: a conversation that inherits has to keep
 		// inheriting when the global setting later changes.
 		const DEFAULT_LANGUAGE_VALUE = "__default__";
-		let languageValue: OutputLanguage | undefined = this.conversation.outputLanguage;
+		let languageValue: OutputLanguage | undefined = conversation.outputLanguage;
 		new Setting(contentEl)
 			.setName(t("convLanguageLabel"))
 			.setDesc(t("convLanguageDesc"))
 			.addDropdown((drop) => {
 				drop.addOption(
 					DEFAULT_LANGUAGE_VALUE,
-					t("convLanguageDefault", { v: languageOptionLabel(this.defaultLanguage) })
+					t("convLanguageDefault", { v: languageOptionLabel(defaults.outputLanguage) })
 				);
 				for (const [value, label] of languageOptions()) drop.addOption(value, label);
 				drop.setValue(languageValue ?? DEFAULT_LANGUAGE_VALUE);
@@ -363,13 +408,13 @@ export class ConversationSettingsModal extends Modal {
 		// because that is what applies when the field is left empty — the same
 		// "state the inherited value where the override goes" convention the
 		// temperature and max-tokens readouts use.
-		let themeValue: string | undefined = this.conversation.theme;
+		let themeValue: string | undefined = conversation.theme;
 		new Setting(contentEl)
 			.setName(t("convThemeLabel"))
 			.setDesc(t("convThemeDesc"))
 			.addText((text) => {
 				text
-					.setPlaceholder(this.conversation.name)
+					.setPlaceholder(conversation.name)
 					.setValue(themeValue ?? "")
 					.onChange((value) => {
 						// Empty means "follow the conversation name", which is a distinct
@@ -379,55 +424,47 @@ export class ConversationSettingsModal extends Modal {
 					});
 			});
 
-		// Action buttons
-		new Setting(contentEl)
-			.addButton((btn) =>
-				btn
-					.setButtonText(t("saveBtn"))
-					.setCta()
-					.onClick(async () => {
-						if (
-							customInput &&
-							customInput.style.display !== "none" &&
-							customInput.value.trim()
-						) {
-							selectedModel = customInput.value.trim();
-						}
-
-						// What Save changes, kept so a failed save does not leave the
-						// in-memory conversation holding values the disk never saw.
-						const c = this.conversation;
-						const before = {
-							provider: c.provider, model: c.model, temperature: c.temperature,
-							effort: c.effort, maxTokens: c.maxTokens,
-							outputLanguage: c.outputLanguage, theme: c.theme,
-						};
-						this.conversation.provider = selectedProvider;
-						this.conversation.model = selectedModel;
-						// An untouched field stays "inherit": the readout said `· Standard`,
-						// and Save must not quietly turn that into a pinned override that
-						// stops following the global default the next time it changes.
-						this.conversation.temperature = temperatureIsDefault ? undefined : temperatureValue;
-						this.conversation.effort = effortValue === "" ? undefined : effortValue;
-						this.conversation.maxTokens = maxTokensIsDefault ? undefined : maxTokensValue;
-						this.conversation.outputLanguage = languageValue;
-						this.conversation.theme = themeValue;
-						try {
-							await this.onSave(this.conversation);
-						} catch (err) {
-							Object.assign(c, before);
-							noticeFailure("conversation settings: save failed", err, "saveFailed");
-							return; // stay open: the choices are still on screen to retry
-						}
-						this.close();
-					})
-			)
-			.addButton((btn) =>
-				btn.setButtonText(t("cancelBtn")).onClick(() => this.close())
-			);
-	}
-
-	override onClose(): void {
-		this.contentEl.empty();
+		let saving = false;
+		const save = async (): Promise<void> => {
+			if (saving) return;
+			// Read again, not the object from open(): a sync may have replaced it
+			// while the panel was open (principle 7).
+			const c = this.host.getConversation();
+			if (!c || c.id !== conversation.id) { this.close(); return; }
+			if (customInput && customInput.style.display !== "none" && customInput.value.trim()) {
+				selectedModel = customInput.value.trim();
+			}
+			// What Save changes, kept so a failed save does not leave the
+			// in-memory conversation holding values the disk never saw.
+			const before = {
+				provider: c.provider, model: c.model, temperature: c.temperature,
+				effort: c.effort, maxTokens: c.maxTokens,
+				outputLanguage: c.outputLanguage, theme: c.theme,
+			};
+			c.provider = selectedProvider;
+			c.model = selectedModel;
+			// An untouched field stays "inherit": the readout said `· Standard`,
+			// and Save must not quietly turn that into a pinned override that
+			// stops following the global default the next time it changes.
+			c.temperature = temperatureIsDefault ? undefined : temperatureValue;
+			c.effort = effortValue === "" ? undefined : effortValue;
+			c.maxTokens = maxTokensIsDefault ? undefined : maxTokensValue;
+			c.outputLanguage = languageValue;
+			c.theme = themeValue;
+			const closeThis = this.cleanup;
+			saving = saveBtn.disabled = true;
+			try {
+				await this.host.save(c);
+			} catch (err) {
+				Object.assign(c, before);
+				noticeFailure("conversation settings: save failed", err, "saveFailed");
+				saving = saveBtn.disabled = false;
+				return; // stay open: the choices are still on screen to retry
+			}
+			// Only this opening: one closed and opened again meanwhile is a new draft.
+			if (this.cleanup === closeThis) this.close();
+		};
+		attachTap(saveBtn, () => void save());
+		backBtn.focus({ preventScroll: true });
 	}
 }

@@ -11,7 +11,7 @@ import { abbreviateModel, MODEL_CATALOG } from "../models/knownModels";
 import type { ModelInfo } from "../models/knownModels";
 import { goodForModel, profileLine } from "../models/modelGuidance";
 import { DEFAULT_MAX_TOKENS_REASONING } from "../services/promptConstants";
-import { ConversationSettingsModal } from "../suggest/ConversationSettingsModal";
+import { ConversationSettingsPanel } from "./ConversationSettingsPanel";
 import { InstructionsModal } from "../suggest/InstructionsModal";
 import { attachOutsideDismiss } from "./outsideDismiss";
 import { ActionSheet } from "./ActionSheet";
@@ -71,8 +71,21 @@ export class HeaderController {
 	/** Close for the open effort/language picker or menu, if any. */
 	private pickerCleanup: (() => void) | null = null;
 	private sheet: ActionSheet | null = null;
+	private readonly settingsPanel: ConversationSettingsPanel;
 
-	constructor(private readonly d: HeaderDeps) {}
+	constructor(private readonly d: HeaderDeps) {
+		this.settingsPanel = new ConversationSettingsPanel({
+			getContainer: () => d.getContainer(),
+			getConversation: () => d.getConversation(),
+			getDefaults: () => d.plugin.settings,
+			save: async (conv) => {
+				await d.plugin.conversationStore.save(conv);
+				this.updateInstructions();
+				d.refreshContextInspector();
+			},
+			onClosed: () => this.menuBtn?.focus({ preventScroll: true }),
+		});
+	}
 
 	/** The context-budget percent chip (ContextInspectorController drives it). */
 	getChipEl(): HTMLButtonElement { return this.ctxChipEl; }
@@ -82,6 +95,7 @@ export class HeaderController {
 		this.modelPopoverCleanup?.();
 		this.pickerCleanup?.();
 		this.sheet?.close();
+		this.settingsPanel.close();
 	}
 
 	mount(container: HTMLElement): void {
@@ -177,6 +191,7 @@ export class HeaderController {
 
 	renderHeader(): void {
 		const conv = this.d.getConversation();
+		this.settingsPanel.closeUnlessFor(conv?.id);
 		if (!conv) {
 			// Empty state: only search, the name, and "+" are shown (ADR-098).
 			this.convNameEl.setText(t("noConversation"));
@@ -508,23 +523,7 @@ export class HeaderController {
 		this.d.refreshContextInspector();
 	}
 
-	openConversationSettings(): void {
-		const conv = this.d.getConversation();
-		if (!conv) return;
-		new ConversationSettingsModal(
-			this.d.plugin.app,
-			conv,
-			async (updated) => {
-				await this.d.plugin.conversationStore.save(updated);
-				this.updateInstructions();
-				this.d.refreshContextInspector();
-			},
-			this.d.plugin.settings.temperature,
-			this.d.plugin.settings.effort,
-			this.d.plugin.settings.maxTokens,
-			this.d.plugin.settings.outputLanguage
-		).open();
-	}
+	openConversationSettings(): void { this.settingsPanel.open(); }
 
 	private enterRenameMode(): void {
 		const conv = this.d.getConversation();

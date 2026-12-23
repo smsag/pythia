@@ -11,7 +11,7 @@ import { OBSIDIAN_BUTTON_RULES, SENTINEL } from "./fixtures/obsidianButtonRules"
  * app.css by `npm run check:obsidian-cascade`) with SENTINEL values, loaded
  * before styles.css as Obsidian's are. Every property a role owns is asserted
  * not to carry a sentinel — at rest, on hover, disabled, on a tablet, and in a
- * phone modal's Setting control. happy-dom cannot hover, so `:hover` becomes a
+ * phone's conversation settings. happy-dom cannot hover, so `:hover` becomes a
  * class of the same specificity; `(hover: hover)` counts as a mouse,
  * `(pointer: coarse)` as not a phone. Nested var() fallbacks are flattened
  * because happy-dom cannot resolve them.
@@ -49,11 +49,11 @@ function mount(bodyCls: string, chain: string[], html: string): HTMLElement {
 	return host;
 }
 const VIEW = ["workspace-leaf-content", "view-content pythia-view"];
-const PHONE_MODAL = ["modal-container", "modal pythia-modal", "modal-content", "setting-item", "setting-item-control", "p-effort-seg"];
+const PHONE_SETTINGS = ["workspace-leaf-content", "view-content pythia-view", "p-conv-settings-body", "setting-item", "setting-item-control", "p-effort-seg"];
 
 const BUTTONS = [
 	"pb pb-primary is-edge p-send", "pb pb-primary is-edge p-send stop", "pb pb-secondary p-trunc-btn", "pb pb-secondary p-model-hint is-accepted",
-	"pb pb-quiet p-del-cancel", "pb pb-destructive p-del-confirm", "pb pb-link p-fork-anchor-open", "pb pb-icon p-hdr-btn",
+	"pb pb-quiet p-del-cancel", "pb pb-destructive p-del-confirm", "pb pb-link p-fork-anchor-open", "pb pb-icon p-hdr-btn", "pb pb-icon is-nav p-conv-settings-back",
 	"pb pb-icon p-tool-btn is-active", "pb pb-icon is-inline p-wikilink-x", "pb pb-icon is-float p-index-trigger",
 	"pb pb-seg p-inst-seg", "pb pb-seg p-inst-seg is-pinned", "pb pb-tab p-compare-tab is-active", "pb pb-chip-warn p-ctx-chip",
 ];
@@ -82,9 +82,9 @@ describe("Obsidian's button rules never reach a Pythia button (ADR-190)", () => 
 		}
 	}
 
-	it("phone modal: the effort segments are not stretched or re-padded by the Setting control", () => {
-		const host = mount("is-mobile is-phone", PHONE_MODAL, `<button class="pb pb-seg p-effort-seg-btn">Niedrig</button><button class="pb pb-seg p-effort-seg-btn active">Hoch</button>`);
-		for (const b of Array.from(host.querySelectorAll<HTMLElement>("button"))) expectNoLeak(b, "phone modal");
+	it("phone settings: the effort segments are not stretched or re-padded by the Setting control", () => {
+		const host = mount("is-mobile is-phone", PHONE_SETTINGS, `<button class="pb pb-seg p-effort-seg-btn">Niedrig</button><button class="pb pb-seg p-effort-seg-btn active">Hoch</button>`);
+		for (const b of Array.from(host.querySelectorAll<HTMLElement>("button"))) expectNoLeak(b, "phone settings");
 	});
 
 	it("a disabled Send is not dimmed by core's button[disabled] (ADR-187)", () => {

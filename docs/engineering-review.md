@@ -1,6 +1,8 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
+*Updated: 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel, with ‹ at the left. The conversation list's last rows ended under Obsidian's bottom bar; same fix. Other dialogs are open (D-85).*
+
+*Previously, 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
 
 *Previously, 2026-12-23 — **The selection toolbar was gone on the iPhone (ADR-260).** Obsidian 1.16 puts the sidebar in a window of its own; the toolbar listened on the main one. Other surfaces with the same assumption are open (D-84).*
 

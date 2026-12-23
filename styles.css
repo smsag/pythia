@@ -258,6 +258,8 @@ body,
   background: transparent;
 }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-inline { margin-block: -4px; vertical-align: middle; }
+/* The way out of a surface that covers the panel: a thumb's target (ADR-262). */
+:is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav svg { width: 18px; height: 18px; stroke-width: 2; }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning,
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning:hover { color: var(--btn-warning, var(--color-orange)); -webkit-text-fill-color: var(--btn-warning, var(--color-orange)); }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-stale { color: var(--btn-accent, var(--color-accent)); -webkit-text-fill-color: var(--btn-accent, var(--color-accent)); }
@@ -388,20 +390,9 @@ body,
 @media (pointer: coarse) {
   :is(.pythia-view, .pythia-modal) .pb { min-height: 32px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-icon:not(.is-float) { width: 32px; height: 32px; }
+  :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav:not(.is-float) { width: 44px; height: 44px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-link,
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-inline { margin-block: -8px; }
-}
-/* On a phone, Obsidian stretches every button in a modal's Setting control to
-   full width with 10px padding (`.is-phone .modal .setting-item-control
-   button…`, up to (0,4,1)). The effort segments live in one; at (0,5,1) this
-   out-ranks it without relying on load order (ADR-190). */
-.modal.pythia-modal .setting-item-control button.pb.pb {
-  width: auto;
-  margin: 0;
-  padding: 3px var(--s2, 8px);
-}
-@media (pointer: coarse) {
-  .modal.pythia-modal .setting-item-control button.pb.pb { min-height: 32px; }
 }
 /* `hidden` must hide. The UA's `[hidden] { display: none }` loses to ANY
    author `display`, so the base rule's inline-flex (and any layout rule) would show
@@ -3206,7 +3197,7 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
 /* ── Parameter readout (conversation settings) ──────────────────── */
 /* Permanent value beside the temperature slider — Obsidian's dynamic tooltip
    only appears mid-drag, and on touch it sits under the finger. */
-.pythia-modal .p-param-readout {
+.pythia-view .p-param-readout {
   margin-left: var(--s2);
   font-family: var(--font-monospace);
   font-size: var(--p-font-smaller);
@@ -3214,11 +3205,11 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
   white-space: nowrap;
   flex-shrink: 0;
 }
-.pythia-modal .p-param-readout.is-error { color: var(--text-error, var(--color-red)); }
+.pythia-view .p-param-readout.is-error { color: var(--text-error, var(--color-red)); }
 /* Advice under the token field (ADR-162): the readout's voice — mono, muted —
    with the warning colour on the text and a one-tap fix beside it. Hidden
    (display:none) whenever `maxTokensAdvice` has nothing to say. */
-.pythia-modal .p-param-advice {
+.pythia-view .p-param-advice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3228,28 +3219,22 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
   line-height: 1.4;
   color: var(--text-warning, var(--color-orange));
 }
-.pythia-modal .p-param-advice-text { flex: 1 1 220px; }
+.pythia-view .p-param-advice-text { flex: 1 1 220px; }
 
 /* Unsupported parameter: `Setting.setDisabled` only marks the row, so dim and
    seal the control area itself. */
-.pythia-modal .p-param-off {
+.pythia-view .p-param-off {
   opacity: 0.5;
   pointer-events: none;
 }
 /* Rejected input (max tokens): the field used to keep showing text that Save
    would not store. (0,2,1) clears Obsidian core's input border. */
-.pythia-modal input.p-field-invalid {
+.pythia-view input.p-field-invalid {
   border: 1px solid var(--text-error, var(--color-red));
 }
 
 /* ── Effort segmented control (F8) ──────────────────────────────── */
-/* Every rule is scoped to `.pythia-modal` on purpose. `all: unset` alone sits at
-   (0,1,0) and loses to Obsidian core's `button:not(.clickable-icon)` fill at
-   (0,1,1) — the same trap the `.pythia-view` reset documents at the top of this
-   file. Inside a modal there is no such reset, so the segments inherited core's
-   grey fill and the selected one was hard to tell from the rest. The extra class
-   puts the base at (0,2,0) and the selected state at (0,3,0). Selection is also
-   carried by weight, not colour alone. */
+/* The look is the `pb-seg` role; this is the group they sit in. */
 .p-effort-seg {
   display: inline-flex;
   max-width: 100%;
@@ -3257,6 +3242,85 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
   border-radius: 4px;
   overflow: hidden;
 }
+
+/* ── Conversation settings, over the chat (ADR-262) ─────────────── */
+.p-conv-settings {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+}
+.p-conv-settings-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex-shrink: 0;
+  padding: var(--s1) var(--s3);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.p-conv-settings-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+/* The chevron's own whitespace, so the glyph lines up with the rows below. */
+.p-conv-settings-back { flex-shrink: 0; margin-left: calc(-1 * var(--s2)); }
+.p-conv-settings-save { flex-shrink: 0; }
+.p-conv-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--s3) var(--s4); }
+/* Obsidian 1.16 floats its bar over the foot of a phone's sidebar and pads the
+   view for it. A surface at `inset: 0` covers that padding, so its scroll area
+   repeats the reserve, with Obsidian's own numbers; the inline padding of an
+   open keyboard replaces it (`padListAboveKeyboard`). */
+body.has-native-chrome.is-phone:not(.is-android) .workspace-drawer :is(.p-conv-settings-body, .p-history-list) {
+  padding-bottom: calc(var(--native-toolbar-clearance, 76px) + var(--s3));
+}
+body.has-native-chrome.is-phone.is-android .workspace-drawer.has-native-bottom-bar :is(.p-conv-settings-body, .p-history-list) {
+  padding-bottom: calc(var(--safe-area-inset-bottom, 0px) + 88px);
+}
+/* One column at every width: the panel is as narrow on a desktop as on a phone. */
+.pythia-view .p-conv-settings-body .setting-item {
+  display: block;
+  margin: 0;
+  padding: var(--s3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.pythia-view .p-conv-settings-body .setting-item:not(:first-child) { border-top: 1px solid var(--background-modifier-border); }
+.pythia-view .p-conv-settings-body .setting-item-info { margin: 0; }
+.pythia-view .p-conv-settings-body .setting-item-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  width: 100%;
+  max-width: none;
+  margin-top: var(--s2);
+}
+.pythia-view .p-conv-settings-body .p-param-readout { margin-left: 0; }
+.pythia-view .p-conv-settings-body select,
+.pythia-view .p-conv-settings-body input[type="text"] { width: 100%; max-width: 100%; margin: 0; }
+/* The view's reset empties every input; these are form fields and want it back. */
+.pythia-view .p-conv-settings-body input[type="text"] {
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-modifier-form-field);
+}
+.pythia-view .p-conv-settings-body input[type="text"].p-field-invalid { border-color: var(--text-error, var(--color-red)); }
+.pythia-view .p-conv-settings-body input[type="text"]:focus-visible { border-color: var(--color-accent); }
+.pythia-view .p-conv-settings-body input[type="range"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  background-color: var(--slider-track-background, var(--background-modifier-border));
+}
+.pythia-view .p-conv-settings-body input[type="range"]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 
 .p-effort-seg.disabled { opacity: 0.5; pointer-events: none; }
 

@@ -95,6 +95,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     noteLinks.ts              ← openNotePath (by exact path, never creates) · onNoteLinkClick (the chat's [[link]] handler) · fillNoteWriteChip / paintNoteWrites — the ✓ chip, live and persisted (ADR-218)
     bubbleToggle.ts           ← the show-more toggle under a long user message
     postCommitNaming.ts       ← after an answer commits: the conversation title and the chapter name, in the background
+    ConversationSettingsPanel.ts ← conversation settings over the chat (`.p-conv-settings`): ‹ · title · Save, never a dialog; Save re-reads the conversation, a switch closes it (ADR-262)
     ReferenceRowController.ts ← the pill strip above the composer, and the × that also clears a note's link from the composer
     accentContrast.ts         ← readable --p-on-accent for the current theme accent
     longPress.ts              ← shared 450 ms press-and-hold gesture (pure, unit-tested)
@@ -114,8 +115,8 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     tapActivate.ts            ← attachTap: the ONE way a control that closes its own surface is tapped — on touch it acts on `touchend` with preventDefault, so the tap never falls through onto what the surface uncovered (the panel → chat reload on iOS, ADR-258)
     keyActivate.ts            ← makeKeyActivatable: role, tabindex and Enter/Space for a control that is not a <button> (ADR-240)
     failureNotice.ts          ← noticeFailure: the Notice + describeErrorForLog for a failed async click handler (ADR-240)
-    keyboardInset.ts          ← soft-keyboard overlap rule: visualViewport and Obsidian's --keyboard-height, the larger wins (pure, unit-tested) — ADR-132/167
-    languageOptions.ts        ← the language dropdown's options, shared by the settings tab and the conversation modal (ADR-148)
+    keyboardInset.ts          ← soft-keyboard overlap rule: visualViewport and Obsidian's --keyboard-height, the larger wins (pure, unit-tested) — ADR-132/167; padListAboveKeyboard for the scroll area of a surface covering the panel (ADR-262)
+    languageOptions.ts        ← the language dropdown's options, shared by the settings tab and the conversation settings (ADR-148)
     glossarySettings.ts       ← glossary folder + migration controls for the settings tab (ADR-150)
     pricingSettings.ts        ← Show-cost toggle + the estimate-not-bill disclaimer naming models.dev; no price table (ADR-163)
     entitySelection.ts        ← pure: the selection rule shared by Define and Person (ADR-151)
@@ -412,7 +413,8 @@ Order left→right (ADR-165, revising ADR-098): search · name (grows) · [ctx c
 - **Instructions `.p-inst`** (ADR-165): one bordered mono group of three segments, each its own tap target. **Model** opens the model popover; **effort** and **language** open a choice picker (`ui/choicePicker.ts` — anchored popover on desktop, bottom sheet on mobile). What they show comes from `ui/instructionState.ts` only — never re-derive the resolution in the header
 - **A segment shows what the send uses, resolved** (`Hoch`, `DE`, `AUTO`), never a bare "Standard". **Accent tint (`.is-pinned`) = set for this conversation; plain = follows the plugin settings.** Every picker's first row returns to the default and stores `undefined` (principle 6); a test fails if it stores the value
 - `AUTO` = no language instruction (ADR-148's `auto`). `obsidian` shows the resolved locale code. A model without effort shows a dimmed `—` (`.is-off`) and tapping says so; a stored effort on such a model is kept, not tinted
-- Temperature and token limit stay out of the header (settings dialog; the token warning stays beside Send)
+- **Conversation settings are a surface of the panel, not a dialog** (ADR-262): `ui/ConversationSettingsPanel.ts`, `.p-conv-settings`. A dialog opens in Obsidian's main window, under Obsidian's own buttons. ‹ and Escape leave without saving. **A surface at `inset: 0` covers the padding Obsidian reserves for its floating bar**, so its scroll area must repeat it (the rule beside `.p-conv-settings-body`)
+- Temperature and token limit stay out of the header (conversation settings; the token warning stays beside Send)
 - **Menu `⌄`** (`.p-hdr-menu`): rename · copy link · conversation settings · what Pythia sends (`InstructionsModal`, read-only, ADR-232). Rename and link no longer have header buttons
 - **Rename has two verbs on one row** (ADR-186): the row edits by hand; its trailing ↻ (`ActionSheetItem.trailing`) renames with AI **without opening the editor** — from the summary plus the last exchange (`retitleConversation`), never the first exchange. The editor `.p-rename-input` is the title made editable: same font, weight, line-height and padding as `.p-title`, no border/underline/fill — never let Obsidian's input chrome back in
 - **Regenerate is one glyph everywhere**: `REGENERATE_ICON` from `ui/icons.ts`, never a literal `refresh-cw`/`rotate-cw` (ADR-191). An outdated summary shows the same way wherever it sits: accent regenerate (`.is-stale`) plus `· outdated`
@@ -602,7 +604,7 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 - `.p-switcher-clear` (✕) sits after the input and is **hidden until the field has content**. It prevents `mousedown` so it cannot steal focus from the input — on a phone that dismisses the keyboard mid-search
 - **Auto-focus the input on desktop only.** On mobile the soft keyboard overlays the webview, so focusing on open hides the last conversations behind it. `Platform.isMobile` gates it
 - **A row opens through `attachTap`, never a bare click** (ADR-258). The row closes the panel, and a click would let the rest of an iOS tap act on the chat it uncovered. That was NOT the iPhone freeze and reload ADR-258 was written for: that was a Vizardry canvas in sketch mode, which WebKit took 16–24 s to paint (ADR-258 addendum). A code block that another plugin renders in an answer is part of what Pythia draws.
-- Pad `.p-history-list` with `keyboardOverlap()` from `ui/keyboardInset.ts` — **never re-derive that arithmetic locally**. The copy that did dropped `MIN_KEYBOARD_INSET` and padded the list at rest (ADR-152)
+- Pad `.p-history-list` with `padListAboveKeyboard()` from `ui/keyboardInset.ts` — **never re-derive that arithmetic locally**. The copy that did dropped `MIN_KEYBOARD_INSET` and padded the list at rest (ADR-152)
 
 ### Model comparison (ADR-160)
 - Entry point is the **long-press on the last user bubble**: the bar reads `✕ Delete · ⇄ Compare · Cancel`. There is no other entry point and it only ever re-runs the **last** user turn — never the input draft

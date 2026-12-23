@@ -547,9 +547,9 @@ const de: Strings = {
 	// ── Message bubble collapse ────────────────────────────────────────────────
 	showMore: "Mehr anzeigen",
 	showLess: "Weniger anzeigen",
-
-	// ── Conversation settings modal ────────────────────────────────────────────
+	// ── Conversation settings panel ────────────────────────────────────────────
 	convSettingsTitle: "Gesprächseinstellungen",
+	convSettingsBack:  "Zurück zum Chat, ohne zu speichern",
 	providerLabel:     "Anbieter",
 	providerDesc:      "Welcher Dienst dieses Gespräch ab der nächsten Nachricht beantwortet. Ein Wechsel setzt das Modell auf den Standard des neuen Anbieters. Bisherige Nachrichten bleiben und gehen dem neuen Modell als Verlauf mit.",
 	modelLabel:        "Modell",

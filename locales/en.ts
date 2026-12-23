@@ -538,8 +538,9 @@ const en = {
 	showMore: "Show more",
 	showLess: "Show less",
 
-	// ── Conversation settings modal ────────────────────────────────────────────
+	// ── Conversation settings panel ────────────────────────────────────────────
 	convSettingsTitle: "Conversation settings",
+	convSettingsBack:  "Back to the chat without saving",
 	providerLabel:     "Provider",
 	providerDesc:      "Which service answers this conversation from the next message on. Switching resets the model to the new provider's default. Earlier messages stay and go to the new model as history.",
 	modelLabel:        "Model",

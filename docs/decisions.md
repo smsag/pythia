@@ -1,6 +1,8 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-261 (Send is the right end of the input).*
+*Last updated: 2026-12-23 — ADR-262 (conversation settings open inside the panel).*
+
+*Previously: 2026-12-23 — ADR-261 (Send is the right end of the input).*
 *Previously, 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
 *Previously, 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
 
@@ -5675,3 +5677,28 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **How it is built.** `paintSend` in `ui/toolbarIcons.ts` is the one place that draws a state. `updateViewportInsets` sets `is-keyboard-open` with the padding it already computes. The look is `.pb-primary.is-edge` in the role block; the pocket is a pseudo-element with a fixed `clip-path`, so nothing is computed in script. Fills are opaque and never fade (ADR-155).
 
 **Guards.** `tests/sendEdge.test.ts`, plus the role and cascade tests. Rendered in Chromium with Obsidian 1.16's own app.css for phone, phone without the native interface, and desktop. Not yet confirmed on an iPhone.
+
+---
+
+## ADR-262 — Conversation settings open inside the panel
+
+**Status:** Active
+
+**Context.** On a phone Obsidian 1.16 opens a dialog in its main window and closes the sidebar for it. Its own sidebar button then stays on top, exactly on the dialog's ✕ (reported with a screenshot). Obsidian's code is meant to hide that button for a dialog; why it does not is open. Three ways out were drawn: wait for a fix, move our ✕ to the left, or draw the settings inside the panel with a back button at the left.
+
+**Decision** (user's choice: the back button). `ui/ConversationSettingsPanel.ts` draws the settings over the chat, like the conversation panel does.
+- **One path on every device.** The dialog is gone, also on a desktop.
+- **Top row: ‹ · title · Save**, always in view. ‹ and Escape leave without saving, as ✕ and *Cancel* did, so *Cancel* went. Save moved up from the end of a long form, which also keeps it out of the corner where Obsidian floats its keyboard ✕ (ADR-261).
+- **The sidebar stays open**, and the reader is back at the same place in the chat.
+
+**Details that matter.**
+- The panel can stay open while things change around it. Save reads the conversation again instead of writing to the object it was opened with, and a switch to another conversation closes it (principle 7).
+- Both buttons act on `attachTap` (ADR-258): they remove the surface they sit on.
+- A surface at `inset: 0` covers the padding Obsidian gives the view for its floating bar, so its scroll area repeats that reserve. The conversation list had the same fault, its last rows ending under the bar, and is fixed by the same rule.
+- `padListAboveKeyboard` moved out of `HistoryController` and serves both.
+
+**Trade-offs.** Settings take the panel's width, so on a desktop they are narrower than the dialog was. Unsaved changes are dropped without a question, as before.
+
+**Not done.** The other dialogs (D-85).
+
+**Guards.** `tests/conversationSettingsPanel.test.ts`; the role and cascade tests mount the controls inside the panel. Rendered in Chromium with Obsidian 1.16's app.css for phone (light, dark, scrolled) and desktop. Not yet confirmed on an iPhone.
