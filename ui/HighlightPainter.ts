@@ -176,6 +176,23 @@ export function computeOccurrenceIndex(root: HTMLElement, range: Range): number 
 	return count;
 }
 
+/** Tags whose neighbouring whitespace is layout, not text: it is never drawn. */
+const BREAKS_LINE = new Set((
+	"ADDRESS ARTICLE ASIDE BLOCKQUOTE BR DD DETAILS DIV DL DT FIGCAPTION FIGURE FOOTER H1 H2 H3 H4 H5 H6 " +
+	"HEADER HR LI MAIN NAV OL P PRE SECTION SUMMARY TABLE TBODY TD TFOOT TH THEAD TR UL"
+).split(" "));
+
+/**
+ * Is this the line break the renderer puts BETWEEN two blocks — two list items,
+ * two paragraphs? Unmarked it takes no room. Wrapped in a mark, whose stroke has
+ * padding, it became a line of its own: a strip of ink between the items. A
+ * space between two inline elements (`**a** *b*`) is text and stays marked.
+ */
+function isBetweenBlocks(node: Text): boolean {
+	if (node.data.trim() !== "") return false;
+	return [node.previousSibling, node.nextSibling].some((s) => s !== null && BREAKS_LINE.has(s.nodeName));
+}
+
 /**
  * Wrap the given range in highlight element(s) tagged with `id`. Splits across
  * text-node boundaries so boundary-crossing selections are handled. `tagName` is
@@ -198,7 +215,7 @@ export function paintRange(
 	const touched: Text[] = [];
 	let n = walker.nextNode() as Text | null;
 	while (n) {
-		if (range.intersectsNode(n)) touched.push(n);
+		if (range.intersectsNode(n) && !isBetweenBlocks(n)) touched.push(n);
 		n = walker.nextNode() as Text | null;
 	}
 

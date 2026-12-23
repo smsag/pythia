@@ -82,6 +82,49 @@ describe("the selection toolbar in another window", () => {
 	});
 });
 
+describe("Obsidian's sidebar swipe while text is selected", () => {
+	afterEach(() => { document.body.innerHTML = ""; });
+
+	/** What Obsidian's swipe sees: a bubbling listener above the panel that walks up from the target. */
+	function swipeHeld(from: Element): boolean {
+		let held = false;
+		const onTouch = (e: Event): void => { held = (e.target as Element).closest("[data-ignore-swipe]") !== null; };
+		document.body.addEventListener("touchstart", onTouch);
+		from.dispatchEvent(new Event("touchstart", { bubbles: true }));
+		document.body.removeEventListener("touchstart", onTouch);
+		return held;
+	}
+
+	it("is held for the very touch that drags the selection, and free again without one", () => {
+		const { chat } = mount();
+		const text = document.querySelector("#t")!;
+		const range = document.createRange();
+		let on = false;
+		vi.spyOn(chat.ownerDocument, "getSelection").mockImplementation(() => ({
+			rangeCount: 1, isCollapsed: !on, anchorNode: text.firstChild, focusNode: text.firstChild,
+			toString: () => "", getRangeAt: () => range,
+		}) as unknown as Selection);
+
+		expect(swipeHeld(text)).toBe(false);
+		on = true;
+		expect(swipeHeld(text)).toBe(true);
+		on = false;
+		expect(swipeHeld(text)).toBe(false);
+		vi.restoreAllMocks();
+	});
+
+	it("stays free when the selected text is somewhere else", () => {
+		mount();
+		const note = document.body.appendChild(document.createElement("p"));
+		note.textContent = "a note";
+		vi.spyOn(document, "getSelection").mockReturnValue({
+			rangeCount: 1, isCollapsed: false, anchorNode: note.firstChild, focusNode: note.firstChild, toString: () => "a note",
+		} as unknown as Selection);
+		expect(swipeHeld(document.querySelector("#t")!)).toBe(false);
+		vi.restoreAllMocks();
+	});
+});
+
 describe("ui/ownerWindow", () => {
 	it("reads an element by nodeType, so a node of another window counts", () => {
 		const foreign = { nodeType: 1 } as unknown as Element;

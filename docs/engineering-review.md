@@ -1,6 +1,8 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **Eight findings from a review of PR #334, all fixed.** Five in conversation settings (ADR-262 addendum 3), two in the model catalog (ADR-264 addendum), and one older: a remote image was held back, and a `[[link]]` opened, only when `instanceof` recognised the element, which before Obsidian 1.16 it does not in a popout window. `tests/noteOpenRule.test.ts` fails on a new `instanceof Element`.*
+*Updated: 2026-12-23 — **Two phone reports on 3.14.0, both fixed.** A favorite across list items drew an empty strip between them (ADR-194 addendum), and dragging a selection handle slid the sidebar shut (ADR-260 addendum).*
+
+*Previously, 2026-12-23 — **Eight findings from a review of PR #334, all fixed.** Five in conversation settings (ADR-262 addendum 3), two in the model catalog (ADR-264 addendum), and one older: a remote image was held back, and a `[[link]]` opened, only when `instanceof` recognised the element, which before Obsidian 1.16 it does not in a popout window. `tests/noteOpenRule.test.ts` fails on a new `instanceof Element`.*
 
 *Previously, 2026-12-23 — **The price and catalog workflows had failed since 2026-11-30.** Five OpenAI models left models.dev; they are in `NO_UPSTREAM` now.*
 

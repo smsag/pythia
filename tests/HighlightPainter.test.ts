@@ -146,6 +146,40 @@ describe("HighlightPainter", () => {
 		});
 	});
 
+	describe("paintRange across blocks", () => {
+		const marks = (el: HTMLElement) => Array.from(el.querySelectorAll("pythia-favorite")).map((m) => m.textContent);
+		const painted = (html: string, text: string): HTMLElement => {
+			const el = document.createElement("div");
+			el.innerHTML = html;
+			paintRange(findRange(el, text)!, "f");
+			return el;
+		};
+
+		it("leaves the line break between two list items unmarked, or it draws a strip of ink", () => {
+			const el = painted("<ul>\n<li>first</li>\n<li>second</li>\n</ul>", "first\nsecond");
+			expect(marks(el)).toEqual(["first", "second"]);
+			expect(el.querySelectorAll("ul > pythia-favorite")).toHaveLength(0);
+		});
+
+		it("does the same between paragraphs, around a nested list and in a table", () => {
+			expect(marks(painted("<p>one</p>\n<p>two</p>", "one\ntwo"))).toEqual(["one", "two"]);
+			expect(marks(painted("<ul><li><p>a</p>\n<ul>\n<li>b</li></ul></li></ul>", "a\n\nb"))).toEqual(["a", "b"]);
+			expect(marks(painted("<table><tr>\n<td>x</td>\n<td>y</td></tr></table>", "x\ny"))).toEqual(["x", "y"]);
+		});
+
+		it("still marks the space between two inline elements", () => {
+			expect(marks(painted("<p><strong>bold</strong> <em>soft</em></p>", "bold soft"))).toEqual(["bold", " ", "soft"]);
+		});
+
+		it("is found, spanned and removed as one favorite", () => {
+			const html = "<ul>\n<li>first</li>\n<li>second</li>\n</ul>";
+			const el = painted(html, "first\nsecond");
+			expect(rangeForHighlight(el, "f")!.toString()).toBe("first\nsecond");
+			removeHighlightById(el, "f");
+			expect(el.innerHTML).toBe(html);
+		});
+	});
+
 	describe("clearHighlights", () => {
 		it("removes marks and restores text", () => {
 			const body = makeBody("<p>the quick brown fox</p>");

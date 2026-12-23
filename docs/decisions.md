@@ -1,6 +1,8 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models), addenda to ADR-262 and ADR-264.*
+*Last updated: 2026-12-23 — addenda to ADR-194 (no ink between blocks) and ADR-260 (the sidebar swipe while text is selected).*
+
+*Previously: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models), addenda to ADR-262 and ADR-264.*
 
 *Previously: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
 
@@ -3967,6 +3969,10 @@ Two things made it worse than a table suggests. The theme's `mark` selector is u
 
 **Consequences.** A favorite and a fork origin are twice as strong as before and no longer rounded. The merge link's dashed underline (ADR-130) and the term's dotted one (ADR-136) are unaffected — they are the underline vocabulary, a different signal, and they still stack on top of a highlighter fill (ADR-157).
 
+### Addendum (2026-12-23): no ink between two blocks
+
+Reported with a screenshot: a favorite over two list items drew a third, empty strip between them. The favorite's text holds the line break the renderer puts between `</li>` and `<li>`, and `paintRange` wrapped that too. Unmarked it takes no room; in a mark, whose stroke has padding, it became a line of its own (6px in Chromium). `paintRange` now leaves out whitespace that sits beside a block element, for all mark kinds. The space between two inline elements is text and stays marked. Nothing stored changes, so older favorites are repaired when they are next drawn.
+
 ### ADR-195 — The plugin icon inherits Obsidian's stroke width
 
 *2026-09-20 (made 2026-09-16 as "ADR-168" on a long-lived branch; renumbered on merge)*
@@ -5662,6 +5668,16 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **Not done.** Other surfaces still name the main window: outside-press dismissal, the inline picker, drag-to-pan, the action sheet's keys and the keyboard inset (D-84).
 
 **Guards.** `tests/selectionWindow.test.ts`: the toolbar appears for a selection in the window the panel was moved to, also when only a touch announces it; the window it left is ignored; one listener per window; no file in `ui/` calls `window.getSelection()` or `document.getSelection()`. Also run in Chromium with the real controller moved into a second window and back: the old code stays hidden there, the new code shows the toolbar and Branch gets the passage. Not yet confirmed on an iPhone.
+
+### Addendum (2026-12-23): adjusting a selection no longer slides the sidebar shut
+
+Reported with a recording: dragging a selection handle sideways moved the sidebar with the finger and could close it. Obsidian drops its own swipe while text is selected, but only when the selection lies in the **focused** element (read in Obsidian 1.16's code). An answer never has focus.
+
+`SelectionController` now sets Obsidian's own `data-ignore-swipe` on the panel when a touch starts with text selected in it, and removes it otherwise. It is decided in the capture phase of each touch, before Obsidian reads it, so no state can go stale. **Consequence:** while text is selected, the sidebar does not swipe shut anywhere on the panel; a tap clears the selection. That is Obsidian's behaviour in a focused note.
+
+Rejected: giving the chat focus. It would take it from the composer and close the keyboard.
+
+Run in Chromium with Obsidian's own swipe function and real touches: the old code swipes with text selected, the new code does not, and both do without a selection. Not yet confirmed on an iPhone.
 
 ---
 
