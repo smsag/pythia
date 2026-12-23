@@ -343,14 +343,12 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	/** Put the cursor in the composer, ready to type (the open-in-sidebar command). */
-	focusComposer(): void {
-		this.composer?.focus();
-	}
+	focusComposer(): void { if (this.uncoverChat()) this.composer?.focus(); }
 
 	prefillInput(text: string): void {
 		if (!this.composer) return;
 		this.composer.value = text;
-		this.composer.focus();
+		this.focusComposer();
 	}
 
 	triggerAutoPrompt(text: string): void {
@@ -1056,9 +1054,13 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	/** Scroll to a merge link's passage and open its inline summary anchor (ADR-130). */
-	revealMergeLink(mergeId: string): void { this.mergeController.revealMergeLink(mergeId); }
+	revealMergeLink(mergeId: string): void { this.uncoverChat(); this.mergeController.revealMergeLink(mergeId); }
+
+	/** Before anything acts on the chat: it may lie under the conversation settings (ADR-262). */
+	uncoverChat(): boolean { return this.headerController?.uncoverChat() ?? true; }
 
 	scrollToMessage(messageId: string): void {
+		this.uncoverChat();
 		// An answer's row, or a comparison tab brought on screen (ADR-225).
 		void findAnswerEl(this.messagesEl, messageId).then((row) => { if (row) scrollChatTo(this.messagesEl, row); });
 	}
@@ -1075,8 +1077,6 @@ export class PythiaSidebarView extends ItemView {
 			toggle.title = t("showLess");
 		}
 	}
-
-
 
 	/** Paint the input toolbar's per-conversation toggles — web search, vault
 	 *  context, and an armed template (ADR-177) — with one shared active state.

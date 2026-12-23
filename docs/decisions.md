@@ -1,6 +1,6 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models).*
+*Last updated: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models), addenda to ADR-262 and ADR-264.*
 
 *Previously: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
 
@@ -5724,6 +5724,17 @@ Driven with real touch events in Chromium: short drag, long drag, start on the c
 
 Reported with a screenshot: Send's long-press menu docks at the very foot of the sidebar, so Obsidian's bar covered its last row. The same sheet serves the header's ⌄ menu and the effort and language pickers. It now takes the reserve the two panels take, and `padListAboveKeyboard` lifts it when it is opened while typing. `tests/nativeBar.test.ts` lists every surface at `inset: 0` with the element at its foot, and fails on a new one that has no reserve.
 
+### Addendum 3 (2026-12-23): it stays open while the reader works elsewhere
+
+From a review of PR #334. A dialog blocked everything around it; a panel does not, and four rules had been written as if it did.
+
+- **Escape counts only when pressed inside the panel** (`attachOutsideDismiss`, `escapeWithin`). Escape in a note discarded the draft, and the note never got the key.
+- **Save writes only the fields changed here**, provider and model as a pair. It wrote all seven, so a model changed on another device while the panel was open was set back everywhere.
+- **What acts on the chat uncovers it first** (`uncoverChat`): a jump to a message, a merge link, the cursor in the composer, a link to the conversation already shown. With a draft in it the panel stays and says so.
+- **Another provider starts on the default model set for it**, through `resolveDefaultModelForProvider`, as the description beside it says.
+
+The effort group wraps onto a second row in a narrow sidebar; its last level was cut off at 300px in German.
+
 ---
 
 ### ADR-263 — The input can no longer be minimized
@@ -5751,3 +5762,8 @@ Reported with a screenshot: Send's long-press menu docks at the very foot of the
 - **`mistral-large-4` is carried beside `mistral-large-latest`**, which is the same model today. It is the pinned name. Neither gets an effort control: they take low, medium and high, and Pythia's "low" sends `none`.
 
 **Consequences:** A utility call on OpenAI costs more ($0.75 / $4.50 against $0.15 / $0.60 per million tokens), which on calls this small is a fraction of a cent. GPT-6 Luna would be cheaper than both and also takes `none`; switching is one line. The request shape is tested; no call has been made against the live API.
+
+### Addendum (2026-12-23): from a review of PR #334
+
+- **`ModelInfo.alwaysReasons`**: Mistral Large, Mistral Large 4 and GLM-5.3 reason on every call; models.dev lists no `none` for them. They take a temperature, which `isMistralReasoning` rules out, and no effort from Pythia. The flag gives them the larger default budget, the low-limit warning and 4096 tokens for a summary. `isThinkingModel` moved to `models/knownModels.ts` and is the one rule. Taken from the catalog, not measured against Mistral's API.
+- **A hidden model is judged like any other.** The suggestion looked the current model up in the picker's list, so a conversation on a hidden one that was good enough was told to move, even to a dearer one.

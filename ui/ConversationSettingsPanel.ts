@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import {
 	KNOWN_MODELS as MODELS_BY_PROVIDER,
 	parameterSupport,
+	resolveDefaultModelForProvider,
 } from "../models/knownModels";
 import { resolveDefaultMaxTokens } from "../services/promptConstants";
 import { maxTokensAdvice } from "../services/settingsAdvice";
@@ -21,7 +22,7 @@ export interface ConversationSettingsHost {
 	/** The conversation the view shows NOW: read again on Save. */
 	getConversation(): Conversation | null;
 	/** The global values this conversation follows where it sets none of its own. */
-	getDefaults(): Pick<PythiaSettings, "temperature" | "effort" | "maxTokens" | "outputLanguage">;
+	getDefaults(): PythiaSettings;
 	save(conversation: Conversation): Promise<void>;
 	/** Focus goes back where the panel was opened from. */
 	onClosed(): void;
@@ -43,6 +44,7 @@ export const LEAVE_MS = 180;
 export class ConversationSettingsPanel {
 	private cleanup: (() => void) | null = null;
 	private openFor: string | null = null;
+	private isDirty: () => boolean = () => false;
 
 	constructor(private readonly host: ConversationSettingsHost) {}
 
@@ -52,6 +54,18 @@ export class ConversationSettingsPanel {
 	/** The view shows another conversation now: a draft for the old one must not outlive it. */
 	closeUnlessFor(conversationId: string | undefined): void {
 		if (this.openFor !== conversationId) this.close();
+	}
+
+	/**
+	 * Something is about to happen in the chat this panel covers: a jump to a
+	 * message, the cursor put in the composer. Closes, unless that would discard
+	 * a draft; then it stays and says so. True when the chat is in view.
+	 */
+	uncover(): boolean {
+		if (!this.cleanup) return true;
+		if (this.isDirty()) { new Notice(t("convSettingsUnsaved")); return false; }
+		this.close();
+		return true;
 	}
 
 	open(): void {
@@ -81,7 +95,7 @@ export class ConversationSettingsPanel {
 		const saveBtn = titleRow.createEl("button", { cls: "pb pb-primary p-conv-settings-save", text: t("saveBtn"), attr: { type: "button" } });
 		const contentEl = panel.createDiv({ cls: "p-conv-settings-body" });
 
-		const detachEscape = attachOutsideDismiss(() => true, () => leave(), { escape: true, pointer: false });
+		const detachEscape = attachOutsideDismiss(() => true, () => leave(), { escape: true, pointer: false, escapeWithin: panel });
 		const keyboardInset = padListAboveKeyboard(panel, contentEl);
 		// Measured again once the panel has slid up: until then its foot is elsewhere.
 		// No motion, no `animationend`: the class must not be left on.
@@ -103,7 +117,7 @@ export class ConversationSettingsPanel {
 			// A finger or a pen; a mouse has the chevron.
 			canStart: (e) => e.pointerType !== "mouse" && leaving === undefined && !saving && !panel.hasClass("is-entering"),
 			onClose: () => {
-				if (JSON.stringify(draft()) === untouched) { leave(); return; }
+				if (!this.isDirty()) { leave(); return; }
 				panel.style.transform = "";
 				new Notice(t("convSettingsUnsaved"));
 			},
@@ -112,6 +126,7 @@ export class ConversationSettingsPanel {
 		this.cleanup = () => {
 			this.cleanup = null;
 			this.openFor = null;
+			this.isDirty = () => false;
 			window.clearTimeout(leaving);
 			detachEscape();
 			detachSwipe();
@@ -167,7 +182,10 @@ export class ConversationSettingsPanel {
 				drop.setValue(selectedProvider);
 				drop.onChange((value) => {
 					selectedProvider = value as Provider;
-					selectedModel = MODELS_BY_PROVIDER[selectedProvider][0];
+					// Back on the conversation's own provider is no change at all.
+					selectedModel = selectedProvider === conversation.provider
+						? conversation.model
+						: resolveDefaultModelForProvider(selectedProvider, defaults);
 					if (modelDropdown) {
 						rebuildModelOptions(modelDropdown, selectedProvider, selectedModel);
 					}
@@ -286,7 +304,7 @@ export class ConversationSettingsPanel {
 				b.setAttribute("aria-pressed", String(on));
 			});
 		for (const opt of effortOptions) {
-			const b = effortSeg.createEl("button", { cls: "pb pb-seg p-effort-seg-btn", text: opt.label });
+			const b = effortSeg.createEl("button", { cls: "pb pb-seg is-wrap p-effort-seg-btn", text: opt.label });
 			b.type = "button";
 			b.addEventListener("click", () => { effortValue = opt.value; paintEffort(); });
 			effortBtns.push(b);
@@ -473,7 +491,17 @@ export class ConversationSettingsPanel {
 			outputLanguage: languageValue,
 			theme: themeValue,
 		});
-		const untouched = JSON.stringify(draft());
+		const untouched = draft();
+		/** Only what was changed here. Another device or leaf may have changed the
+		 *  rest meanwhile, and writing it back would undo that everywhere. A model
+		 *  belongs to its provider, so the two travel together. */
+		const changes = (): Partial<ReturnType<typeof draft>> => {
+			const now = draft();
+			const changed = (Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== untouched[k]);
+			if (changed.includes("provider") || changed.includes("model")) changed.push("provider", "model");
+			return Object.fromEntries(changed.map((k) => [k, now[k]]));
+		};
+		this.isDirty = () => Object.keys(changes()).length > 0;
 		const save = async (): Promise<void> => {
 			if (saving) return;
 			// Read again, not the object from open(): a sync may have replaced it
@@ -487,7 +515,9 @@ export class ConversationSettingsPanel {
 				effort: c.effort, maxTokens: c.maxTokens,
 				outputLanguage: c.outputLanguage, theme: c.theme,
 			};
-			Object.assign(c, draft());
+			const changed = changes();
+			if (!Object.keys(changed).length) { leave(); return; }
+			Object.assign(c, changed);
 			const closeThis = this.cleanup;
 			saving = saveBtn.disabled = true;
 			try {

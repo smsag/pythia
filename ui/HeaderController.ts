@@ -7,7 +7,7 @@ import { resumeDeepLink } from "../utils";
 import { debugLog } from "../services/messageUtils";
 import { saveTermDiscussion, vaultTermDiscussionHost } from "./termDiscussion";
 import { describeErrorForLog } from "../services/redact";
-import { abbreviateModel, MODEL_CATALOG } from "../models/knownModels";
+import { abbreviateModel, isThinkingModel, MODEL_CATALOG } from "../models/knownModels";
 import type { ModelInfo } from "../models/knownModels";
 import { goodForModel, profileLine } from "../models/modelGuidance";
 import { DEFAULT_MAX_TOKENS_REASONING } from "../services/promptConstants";
@@ -188,6 +188,9 @@ export class HeaderController {
 		setIcon(newConvBtn, "plus");
 		this.d.registerDomEvent(newConvBtn, "click", () => this.d.plugin.cmdNewConversation());
 	}
+
+	/** Bring the chat out from under the conversation settings; false when they hold unsaved changes. */
+	uncoverChat(): boolean { return this.settingsPanel.uncover(); }
 
 	renderHeader(): void {
 		const conv = this.d.getConversation();
@@ -451,7 +454,7 @@ export class HeaderController {
 				// Top line: name · reasoning tag · context window · active check.
 				const line = row.createDiv({ cls: "p-model-pop-line" });
 				line.createSpan({ cls: "p-model-pop-name", text: m.abbreviation });
-				if (m.isReasoning || m.isMistralReasoning) {
+				if (isThinkingModel(m.id)) {
 					line.createSpan({ cls: "p-model-pop-rtag", text: t("reasoningTag") });
 				}
 				line.createSpan({ cls: "p-model-pop-ctx", text: this.fmtWindow(m.contextWindow) });
@@ -465,7 +468,7 @@ export class HeaderController {
 				// say: it needs a bigger token budget (ADR-162).
 				const profile = profileLine(m.id, lang);
 				if (profile) row.createSpan({ cls: "p-model-pop-good p-model-pop-profile", text: profile });
-				if (m.isReasoning || m.isMistralReasoning) {
+				if (isThinkingModel(m.id)) {
 					row.createSpan({ cls: "p-model-pop-good", text: t("reasoningNeedsBudget", { recommended: String(DEFAULT_MAX_TOKENS_REASONING) }) });
 				}
 				row.createSpan({ cls: "p-model-pop-taphint", text: t("tapAgainToSelect") });

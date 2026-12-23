@@ -1,6 +1,8 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **The price and catalog workflows had failed since 2026-11-30.** Five OpenAI models left models.dev; they are in `NO_UPSTREAM` now.*
+*Updated: 2026-12-23 — **Eight findings from a review of PR #334, all fixed.** Five in conversation settings (ADR-262 addendum 3), two in the model catalog (ADR-264 addendum), and one older: a remote image was held back, and a `[[link]]` opened, only when `instanceof` recognised the element, which before Obsidian 1.16 it does not in a popout window. `tests/noteOpenRule.test.ts` fails on a new `instanceof Element`.*
+
+*Previously, 2026-12-23 — **The price and catalog workflows had failed since 2026-11-30.** Five OpenAI models left models.dev; they are in `NO_UPSTREAM` now.*
 
 *Previously, 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel and slide down to close. The conversation list's last rows and the action sheet's last item ended under Obsidian's bottom bar; same fix, now held by a test. Other dialogs are open (D-85).*
 

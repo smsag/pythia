@@ -1,4 +1,4 @@
-import { isReasoningModel, isMistralReasoningModel } from "../models/knownModels";
+import { isThinkingModel } from "../models/knownModels";
 import { DEFAULT_MAX_TOKENS_REASONING, resolveDefaultMaxTokens } from "./promptConstants";
 
 /**
@@ -22,11 +22,6 @@ export interface MaxTokensAdvice {
 	kind: "clear" | "pin";
 	effective: number;
 	recommended: number;
-}
-
-/** Reasoning model of either provider family. */
-export function isThinkingModel(model: string): boolean {
-	return isReasoningModel(model) || isMistralReasoningModel(model);
 }
 
 /** The max-tokens the next send will actually use. */

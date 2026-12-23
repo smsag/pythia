@@ -15,6 +15,9 @@ export interface ModelInfo {
 	supportsEffort?: boolean;
 	isReasoning?: boolean;
 	isMistralReasoning?: boolean;
+	/** Mistral-hosted, reasons on every call, but takes a temperature, which
+	 *  `isMistralReasoning` rules out. Only the token budget follows from it. */
+	alwaysReasons?: boolean;
 	hidden?: boolean;
 	/** Tuned for one field. Offered in the picker, never suggested for an
 	 *  ordinary task (services/modelRecommendation.ts). */
@@ -73,11 +76,11 @@ export const MODEL_CATALOG: ModelInfo[] = [
 	{ id: "o4-mini",      provider: "openai", abbreviation: "o4 mini",      contextWindow: 200_000, isReasoning: true, hidden: true },
 
 	// Mistral
-	{ id: "mistral-large-latest",    provider: "mistral", abbreviation: "Mistral Large",     contextWindow: 1_048_576 },
+	{ id: "mistral-large-latest",    provider: "mistral", abbreviation: "Mistral Large",     contextWindow: 1_048_576, alwaysReasons: true },
 	// The model `mistral-large-latest` points at today, pinned: it stays Large 4
 	// when Mistral moves the alias. No `supportsEffort` on either, for GLM's
 	// reason below: they take low · medium · high, and Pythia's "low" sends `none`.
-	{ id: "mistral-large-4",         provider: "mistral", abbreviation: "Mistral Large 4",   contextWindow: 1_048_576 },
+	{ id: "mistral-large-4",         provider: "mistral", abbreviation: "Mistral Large 4",   contextWindow: 1_048_576, alwaysReasons: true },
 	{ id: "mistral-medium-latest",   provider: "mistral", abbreviation: "Mistral Medium",    contextWindow: 262_144, supportsEffort: true, hidden: true },
 	{ id: "mistral-small-latest",    provider: "mistral", abbreviation: "Mistral Small",     contextWindow: 262_144, supportsEffort: true },
 	{ id: "codestral-latest",        provider: "mistral", abbreviation: "Codestral",         contextWindow: 256_000, hidden: true },
@@ -92,7 +95,7 @@ export const MODEL_CATALOG: ModelInfo[] = [
 	//   it takes temperature.
 	// With neither, temperature works, no effort knob is offered, and nothing
 	// unsupported can reach the wire — which is what that function exists for.
-	{ id: "zai-glm-5-3",             provider: "mistral", abbreviation: "GLM-5.3",           contextWindow: 1_048_576 },
+	{ id: "zai-glm-5-3",             provider: "mistral", abbreviation: "GLM-5.3",           contextWindow: 1_048_576, alwaysReasons: true },
 ];
 
 // ── Derived exports ───────────────────────────────────────────────────────
@@ -148,6 +151,14 @@ const MISTRAL_REASONING_SET = new Set(MODEL_CATALOG.filter((m) => m.isMistralRea
 
 export function isMistralReasoningModel(model: string): boolean {
 	return MISTRAL_REASONING_SET.has(model) || model.startsWith("magistral-");
+}
+
+const ALWAYS_REASONS_SET = new Set(MODEL_CATALOG.filter((m) => m.alwaysReasons).map((m) => m.id));
+
+/** Hidden reasoning is paid from this model's max-tokens: the one rule for the
+ *  larger default budget, the low-limit warning and the picker's tag (ADR-162). */
+export function isThinkingModel(model: string): boolean {
+	return isReasoningModel(model) || isMistralReasoningModel(model) || ALWAYS_REASONS_SET.has(model);
 }
 
 /**

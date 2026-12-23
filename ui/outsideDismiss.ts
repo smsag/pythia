@@ -21,6 +21,9 @@ export interface OutsideDismissOptions {
 	/** Listen for pointer events at all (default true). `false` with `escape`
 	 *  gives an Escape-only dismisser. */
 	pointer?: boolean;
+	/** Only an Escape pressed inside this element counts, and any other is left
+	 *  alone. For a surface that stays open while the user works elsewhere. */
+	escapeWithin?: HTMLElement;
 }
 
 /**
@@ -31,7 +34,7 @@ export interface OutsideDismissOptions {
 export function attachOutsideDismiss(
 	isInside: (target: Node | null) => boolean,
 	onDismiss: () => void,
-	{ escape = false, touch = false, pointer = true }: OutsideDismissOptions = {},
+	{ escape = false, touch = false, pointer = true, escapeWithin }: OutsideDismissOptions = {},
 ): () => void {
 	let live = true;
 	let armed = false;
@@ -39,6 +42,7 @@ export function attachOutsideDismiss(
 		if (!isInside(e.target as Node | null)) onDismiss();
 	};
 	const onKey = (e: KeyboardEvent) => {
+		if (escapeWithin && !escapeWithin.contains(e.target as Node | null)) return;
 		if (e.key === "Escape") { e.preventDefault(); onDismiss(); }
 	};
 	const detach = () => {

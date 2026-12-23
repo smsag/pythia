@@ -212,7 +212,7 @@ describe("MistralService — maxTokens resolution", () => {
 
 		const provider = new MistralService({} as never, makeSettings(), "key");
 		await provider.streamMessage(
-			makeConv({ model: "mistral-large-latest" }), "hi", [], () => {}, () => {}, () => {}
+			makeConv({ model: "mistral-small-latest" }), "hi", [], () => {}, () => {}, () => {}
 		);
 
 		const args = chatStreamMock.mock.calls[0][1] as Record<string, unknown>;
@@ -431,6 +431,19 @@ describe("MistralService — content chunks (a string OR a list)", () => {
 		expect(mistralContentText(null)).toBe("");
 		expect(mistralContentText(undefined)).toBe("");
 		expect(mistralContentText([{ type: "text", text: 5 }])).toBe("");
+	});
+});
+
+describe("MistralService — a summary on a model that always reasons", () => {
+	const budget = async (model: string) => {
+		chatCompleteMock.mockResolvedValueOnce({ ok: true, value: { choices: [{ message: { content: "TITLE: A\nSUMMARY: B" }, finishReason: "stop" }] } });
+		await new MistralService({} as never, makeSettings(), "key").generateSummary(makeConv({ model }));
+		return (chatCompleteMock.mock.calls.at(-1)![1] as { maxTokens: number }).maxTokens;
+	};
+
+	it("gets room to think; one that does not keeps the caller's budget", async () => {
+		const plain = await budget("mistral-small-latest");
+		expect(await budget("mistral-large-latest")).toBeGreaterThan(plain);
 	});
 });
 

@@ -15,7 +15,7 @@
  * that file.
  */
 
-import { isReasoningModel, isMistralReasoningModel } from "../models/knownModels";
+import { isThinkingModel } from "../models/knownModels";
 
 export const SYSTEM_PROMPT_TAG = "system_prompt";
 export const PREVIOUS_SUMMARY_TAG = "previous_conversation_summary";
@@ -52,8 +52,13 @@ export const DEFAULT_MAX_TOKENS = 8192;
  *  silently truncated or empty reply, so these get a larger baseline. */
 export const DEFAULT_MAX_TOKENS_REASONING = 16384;
 
+/** What a utility call (a summary) grants a Mistral model that always reasons.
+ *  The caller's 1024 would be spent before the text; the length of the text is
+ *  the prompt's business, the cap only a safety valve (ADR-141). */
+export const UTILITY_MAX_TOKENS_REASONING = 4096;
+
 export function resolveDefaultMaxTokens(model: string): number {
-	return isReasoningModel(model) || isMistralReasoningModel(model)
+	return isThinkingModel(model)
 		? DEFAULT_MAX_TOKENS_REASONING
 		: DEFAULT_MAX_TOKENS;
 }

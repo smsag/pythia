@@ -3,6 +3,7 @@ import type { Message, NoteWrite } from "../models/types";
 import { t } from "../i18n";
 import { noteBasename } from "../services/pathUtils";
 import { appendSourceIcon } from "./icons";
+import { elementAt } from "./ownerWindow";
 
 /**
  * Opening a vault note from the conversation, and the chip that records a note
@@ -36,8 +37,7 @@ export async function openNotePath(app: App, path: string, newLeaf: PaneType | b
  * state of an old one, not an error.
  */
 export function onNoteLinkClick(app: App, evt: MouseEvent): void {
-	const target = evt.target instanceof Element ? evt.target : null;
-	const link = target?.closest<HTMLElement>("a.internal-link");
+	const link = elementAt(evt.target)?.closest<HTMLElement>("a.internal-link");
 	if (!link) return;
 	const href = link.getAttribute("data-href") ?? link.getAttribute("href") ?? "";
 	if (!href) return;

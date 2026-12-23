@@ -296,6 +296,15 @@ body,
   background: transparent;
 }
 :is(.pythia-view, .pythia-modal) .pb.pb-seg + .pb.pb-seg { border-left: 1px solid var(--background-modifier-border); }
+/* A group that may take two rows (effort, in a narrow sidebar). Every segment
+   draws its top and left line, and the outer ones lie under the group's frame. */
+:is(.pythia-view, .pythia-modal) .pb.pb-seg.is-wrap,
+:is(.pythia-view, .pythia-modal) .pb.pb-seg.is-wrap:hover {
+  flex: 1 1 auto;
+  margin: -1px 0 0 -1px;
+  border: solid var(--background-modifier-border);
+  border-width: 1px 0 0 1px;
+}
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.is-pinned,
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.is-pinned:hover,
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.active,
@@ -3227,6 +3236,7 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
 /* The look is the `pb-seg` role; this is the group they sit in. */
 .p-effort-seg {
   display: inline-flex;
+  flex-wrap: wrap;
   max-width: 100%;
   border: 1px solid var(--background-modifier-border);
   border-radius: 4px;

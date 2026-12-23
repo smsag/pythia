@@ -1,5 +1,5 @@
 import { App, FuzzySuggestModal } from "obsidian";
-import { MODEL_CATALOG, type ModelInfo } from "../models/knownModels";
+import { MODEL_CATALOG, isThinkingModel, type ModelInfo } from "../models/knownModels";
 import type { Provider } from "../models/types";
 import { t, getLang } from "../i18n";
 import { profileLine } from "../models/modelGuidance";
@@ -41,7 +41,7 @@ export class ModelSuggestModal extends FuzzySuggestModal<ModelInfo> {
 	getItemText(item: ModelInfo): string {
 		const profile = profileLine(item.id, getLang());
 		return `${item.abbreviation} — ${item.provider}`
-			+ (item.isReasoning || item.isMistralReasoning ? ` · ${t("reasoningTag")}` : "")
+			+ (isThinkingModel(item.id) ? ` · ${t("reasoningTag")}` : "")
 			+ (profile ? ` · ${profile}` : "");
 	}
 

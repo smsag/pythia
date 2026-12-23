@@ -128,11 +128,91 @@ describe("conversation settings inside the panel (ADR-262)", () => {
 		expect(panel()).toBeNull();
 	});
 
-	it("Escape closes", async () => {
+	const escape = (at: EventTarget) => {
+		const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+		at.dispatchEvent(e);
+		return e;
+	};
+
+	it("Escape inside it closes", async () => {
 		open();
 		await tick();
-		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		escape(panel()!);
 		expect(panel()).toBeNull();
+	});
+
+	it("Escape anywhere else is not its business: a draft survives work in a note", async () => {
+		open();
+		setTheme("Zinsen");
+		await tick();
+		const note = document.body.createEl("textarea");
+		expect(escape(note).defaultPrevented).toBe(false);
+		expect(panel()).not.toBeNull();
+	});
+
+	const pick = (name: string, value: string) => {
+		const el = row(name).querySelector("select")!;
+		el.value = value;
+		el.dispatchEvent(new Event("change"));
+	};
+
+	it("Save leaves alone what changed elsewhere while it was open", async () => {
+		open();
+		setTheme("Zinsen");
+		const fresh = { ...conv, provider: "openai", model: "gpt-6.2-sol", effort: "high", outputLanguage: "it" } as Conversation;
+		(view as unknown as { activeConversation: Conversation }).activeConversation = fresh;
+		save().click();
+		await tick();
+		expect(fresh).toMatchObject({ theme: "Zinsen", provider: "openai", model: "gpt-6.2-sol", effort: "high", outputLanguage: "it" });
+	});
+
+	it("a model is stored with its provider, never onto one a sync brought", async () => {
+		conv.provider = "anthropic"; conv.model = "claude-opus-5-5";
+		open();
+		pick(t("modelLabel"), "claude-sonnet-5-6");
+		const fresh = { ...conv, provider: "openai", model: "gpt-6.2-sol" } as Conversation;
+		(view as unknown as { activeConversation: Conversation }).activeConversation = fresh;
+		save().click();
+		await tick();
+		expect(fresh).toMatchObject({ provider: "anthropic", model: "claude-sonnet-5-6" });
+	});
+
+	it("Save with nothing changed writes nothing", async () => {
+		const spy = vi.spyOn(plugin.conversationStore, "save");
+		open();
+		save().click();
+		await tick();
+		expect(panel()).toBeNull();
+		expect(spy).not.toHaveBeenCalled();
+	});
+
+	it("another provider starts on the user's default model there; back again is no change", () => {
+		conv.provider = "anthropic"; conv.model = "claude-opus-5";
+		plugin.settings.defaultOpenAIModel = "gpt-5.6-luna";
+		open();
+		const model = () => row(t("modelLabel")).querySelector("select")!.value;
+		pick(t("providerLabel"), "openai");
+		expect(model()).toBe("gpt-5.6-luna");
+		pick(t("providerLabel"), "anthropic");
+		expect(model()).toBe("claude-opus-5");
+		slide(200);
+		expect(panel()).toBeNull();
+	});
+
+	it("gives way to anything that acts on the chat, unless it holds a draft", () => {
+		const composer = () => pane().querySelector(".p-composer");
+		open();
+		view.scrollToMessage("m1");
+		expect(panel()).toBeNull();
+		open();
+		view.focusComposer();
+		expect(panel()).toBeNull();
+		open();
+		setTheme("Zinsen");
+		view.focusComposer();
+		expect(panel()).not.toBeNull();
+		expect(document.activeElement).not.toBe(composer());
+		expect((Notice as unknown as { shown: string[] }).shown).toEqual([t("convSettingsUnsaved")]);
 	});
 
 	it("Save stores the change, keeps what is inherited inherited, and closes", async () => {

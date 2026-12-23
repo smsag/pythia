@@ -95,7 +95,7 @@ describe("resolveDefaultModelForProvider", () => {
 	});
 });
 
-import { parameterSupport, mistralReasoningEffort, MODEL_CATALOG } from "../models/knownModels";
+import { isThinkingModel, parameterSupport, mistralReasoningEffort, MODEL_CATALOG } from "../models/knownModels";
 import { EFFORT_LEVELS } from "../models/types";
 
 describe("parameterSupport (one rule for the settings tab and the conversation modal)", () => {
@@ -112,6 +112,16 @@ describe("parameterSupport (one rule for the settings tab and the conversation m
 		expect(parameterSupport("mistral", "mistral-large-latest")).toEqual({ temperature: true, effort: false });
 		expect(parameterSupport("mistral", "mistral-small-latest")).toEqual({ temperature: true, effort: true });
 		expect(parameterSupport("mistral", "mistral-medium-latest")).toEqual({ temperature: true, effort: true });
+	});
+});
+
+describe("isThinkingModel", () => {
+	it("knows the Mistral models that always reason, and leaves their temperature on", () => {
+		for (const id of ["mistral-large-latest", "mistral-large-4", "zai-glm-5-3"]) {
+			expect(isThinkingModel(id), id).toBe(true);
+			expect(parameterSupport("mistral", id), id).toEqual({ temperature: true, effort: false });
+		}
+		expect(isThinkingModel("mistral-small-latest")).toBe(false);
 	});
 });
 

@@ -3,7 +3,8 @@ import type PythiaPlugin from "../main";
 import type { Conversation, Message, StreamFinish } from "../models/types";
 import { t } from "../i18n";
 import { isAnswerCited } from "../services/answerCitations";
-import { effectiveMaxTokens, isThinkingModel, raisedMaxTokens } from "../services/settingsAdvice";
+import { isThinkingModel } from "../models/knownModels";
+import { effectiveMaxTokens, raisedMaxTokens } from "../services/settingsAdvice";
 import { spliceExchange } from "../services/conversationEdits";
 import { ModelSuggestModal } from "../suggest/ModelSuggest";
 

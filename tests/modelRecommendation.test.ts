@@ -3,7 +3,7 @@ import {
 	parseDifficulty, requiredDepth, recommendModel, sendCost, NOTES_BUMP_AT,
 	type RecommendationInput,
 } from "../services/modelRecommendation";
-import { KNOWN_MODELS, getContextWindow, isSpecialistModel } from "../models/knownModels";
+import { KNOWN_MODELS, MODEL_CATALOG, getContextWindow, isSpecialistModel } from "../models/knownModels";
 import { MODEL_PROFILE } from "../models/modelGuidance";
 import { MODEL_PRICING } from "../models/modelPricing";
 import type { Provider } from "../models/types";
@@ -140,6 +140,20 @@ describe("recommendModel — upgrades", () => {
 	it("follows the preferred provider even when the conversation is on another one", () => {
 		const pick = recommendModel(input({ provider: "openai", currentProvider: "anthropic", currentModel: "claude-sonnet-5" }));
 		expect(KNOWN_MODELS.openai).toContain(pick);
+	});
+});
+
+describe("recommendModel — a model hidden from the picker", () => {
+	it("is still good enough for the conversation that is on it", () => {
+		const hidden = MODEL_CATALOG.filter((m) => m.hidden && !KNOWN_MODELS[m.provider].includes(m.id));
+		expect(hidden.length).toBeGreaterThan(0);
+		for (const m of hidden) {
+			const profile = MODEL_PROFILE[m.id];
+			const difficulty = (["light", "standard", "deep"] as const)[profile.depth - 1];
+			const pick = recommendModel(input({ provider: m.provider, currentProvider: m.provider, difficulty, currentModel: m.id }));
+			// Only something cheaper is worth a word.
+			if (pick) expect(MODEL_PROFILE[pick].cost < profile.cost || price(pick) < price(m.id), `${m.id} → ${pick}`).toBe(true);
+		}
 	});
 });
 

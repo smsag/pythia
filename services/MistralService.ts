@@ -26,8 +26,8 @@ import { historyAnswerNumbers, historyContent, normalizeMessages, selectHistoryF
 import { BaseProvider, type RoundResult } from "./BaseProvider";
 import type { PdfAttachment } from "./ContextBuilder";
 import { RETRY_BACKOFF_MS, isRetryableError, sleep } from "./retry";
-import { resolveDefaultMaxTokens } from "./promptConstants";
-import { getContextWindow, mistralReasoningEffort } from "../models/knownModels";
+import { resolveDefaultMaxTokens, UTILITY_MAX_TOKENS_REASONING } from "./promptConstants";
+import { getContextWindow, isThinkingModel, mistralReasoningEffort } from "../models/knownModels";
 
 type MistralMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -71,13 +71,17 @@ export class MistralService extends BaseProvider {
 		messages.push({ role: "user", content: userMessage });
 		const response = await unwrapAsync(chatComplete(this.getClient(), {
 			model,
-			maxTokens,
+			maxTokens: isThinkingModel(model) ? Math.max(maxTokens, UTILITY_MAX_TOKENS_REASONING) : maxTokens,
 			messages,
 		}));
 		// Same shape of bug as Anthropic's (ADR-158): `content` is a string OR a list
 		// of content chunks, and returning "" for the list case makes a successful
 		// call look like an empty result.
-		return mistralContentText(response.choices?.[0]?.message?.content).trim();
+		const text = mistralContentText(response.choices?.[0]?.message?.content).trim();
+		if (!text && response.choices?.[0]?.finishReason === "length") {
+			console.warn("[Pythia] Mistral utility call hit its token limit before writing any text:", { model, maxTokens });
+		}
+		return text;
 	}
 
 	private getClient(): MistralCore {
