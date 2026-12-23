@@ -17,9 +17,6 @@ export interface ReferenceRowDeps {
 	app: App;
 	plugin: PythiaPlugin;
 	getConversation(): Conversation | null;
-	/** The row hides with the input area, so the controller cannot decide its own
-	 *  visibility alone. */
-	isInputCollapsed(): boolean;
 	/** Every template arm or clear repaints this row. */
 	refreshToolbarToggles(): void;
 	/** The inspector lists the same notes, so it follows every add and remove. */
@@ -63,10 +60,8 @@ export class ReferenceRowController {
 		this.pillEvents.release();
 	}
 
-	/** Re-apply visibility without rebuilding — the input area collapsing. */
-	updateVisibility(): void {
-		this.sectionEl.style.display =
-			this.hasEntries && !this.d.isInputCollapsed() ? "" : "none";
+	private updateVisibility(): void {
+		this.sectionEl.style.display = this.hasEntries ? "" : "none";
 	}
 
 	render(): void {

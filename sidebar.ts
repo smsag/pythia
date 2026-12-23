@@ -144,8 +144,6 @@ export class PythiaSidebarView extends ItemView {
 	rewrite!: RewriteController;
 
 	private inputAreaEl!: HTMLElement;
-	private inputCollapseBtn!: HTMLButtonElement;
-	private inputAreaCollapsed = false;
 
 	private inlineSuggest!: InlineSuggest;
 	private indexTriggerEl!: HTMLButtonElement;
@@ -399,7 +397,6 @@ export class PythiaSidebarView extends ItemView {
 			app: this.app,
 			plugin: this.plugin,
 			getConversation: () => this.activeConversation,
-			isInputCollapsed: () => this.inputAreaCollapsed,
 			refreshToolbarToggles: () => this.updateToolbarToggles(),
 			refreshContextInspector: () => this.contextInspector.refresh(),
 			onContextNoteRemoved: (path) => this.composerAttachments.forget(path),
@@ -653,7 +650,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		drawAttachIcon(attachBtn);
 		this.registerDomEvent(attachBtn, "click", () => {
-			this.ensureInputExpanded();
 			this.onAttachNote();
 		});
 
@@ -663,7 +659,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		drawSaveIcon(saveBtn);
 		this.registerDomEvent(saveBtn, "click", () => {
-			this.ensureInputExpanded();
 			void this.onSaveResponse();
 		});
 
@@ -673,7 +668,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		setIcon(applyTemplateBtn, SOURCE_ICONS.template);
 		this.registerDomEvent(applyTemplateBtn, "click", () => {
-			this.ensureInputExpanded();
 			void this.onApplyTemplate();
 		});
 
@@ -686,13 +680,6 @@ export class PythiaSidebarView extends ItemView {
 		setIcon(this.vaultBtnEl, SOURCE_ICONS.auto);
 		this.registerDomEvent(this.vaultBtnEl, "click", () => this.toggleVaultContext());
 		this.updateToolbarToggles();
-
-		this.inputCollapseBtn = toolbarLeft.createEl("button", {
-			cls: "pb pb-icon p-tool-btn",
-			attr: { title: t("minimizeInputTooltip") },
-		});
-		setIcon(this.inputCollapseBtn, "arrow-down");
-		this.registerDomEvent(this.inputCollapseBtn, "click", () => this.toggleInputArea());
 
 		// Max-tokens warning, sits just left of Send (ADR-162: SendHintController).
 		this.sendHint = new SendHintController({
@@ -764,7 +751,7 @@ export class PythiaSidebarView extends ItemView {
 			},
 			{
 				label: t("menuOptimizePrompt"), icon: "sparkles", disabled: optimizeDisabled,
-				onSelect: () => { this.ensureInputExpanded(); void this.optimizationController.start(); },
+				onSelect: () => void this.optimizationController.start(),
 			},
 		];
 	}
@@ -825,21 +812,6 @@ export class PythiaSidebarView extends ItemView {
 	renderEmptyState(): void {
 		this.messagesEl.empty();
 		renderNoConversation(this.messagesEl);
-	}
-
-	private toggleInputArea(): void {
-		this.inputAreaCollapsed = !this.inputAreaCollapsed;
-		this.inputAreaEl.toggleClass("collapsed", this.inputAreaCollapsed);
-		setIcon(this.inputCollapseBtn, this.inputAreaCollapsed ? "arrow-up" : "arrow-down");
-		this.inputCollapseBtn.setAttribute(
-			"title",
-			this.inputAreaCollapsed ? t("expandInputTooltip") : t("minimizeInputTooltip")
-		);
-		this.referenceRow.updateVisibility();
-	}
-
-	private ensureInputExpanded(): void {
-		if (this.inputAreaCollapsed) this.toggleInputArea();
 	}
 
 	/** What renders into the message list hang under: the current rebuild's owner. */

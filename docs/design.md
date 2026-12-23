@@ -575,7 +575,7 @@ Collapsible sections — **Forks** (collapsed by default; rendered as a **branch
 
 Textarea: min 3 lines desktop / 2 lines mobile, max 72–150 px. IME guard: `e.isComposing` prevents CJK candidate confirmation from sending.
 
-**Collapsed state:** a toolbar toggle button collapses the whole input area — the textarea, the reference row (attached-note pills), the Send button, and everything that annotates Send — the next-send token estimate (`.p-send-estimate`) and the max-tokens warning (`.p-send-hint`) — all hide, reclaiming vertical space for the chat scroll area. The toolbar itself (`.p-toolbar`/`.p-toolbar-left`) stays visible in both states — it *is* the minimized row, so every action icon (attach/save/apply-template/research/collapse) stays reachable and in the same order whether expanded or collapsed. (Prompt optimization is no longer a toolbar icon — it moved to the Send long-press menu, ADR-091.) Clicking any of those action icons while collapsed expands the input area and performs that icon's action in the same click; the toggle button itself only expands/collapses, no side effect. The toggle icon swaps direction on each toggle — `arrow-down` when expanded, `arrow-up` when collapsed — rather than reusing one icon for both. Instant `display` swap on a `collapsed` class, mirroring the summary panel's toggle pattern; no animation. State is ephemeral (not persisted to `data.json`) and survives conversation switches for the session; the reference row's own visibility (shown only when there are attached notes) composes with the collapse state rather than being overridden by it.
+There is no minimized state (ADR-263): the input area is always shown whole.
 
 ### Empty / welcome state (`.p-welcome`, F6)
 

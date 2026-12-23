@@ -28,7 +28,8 @@ const CEILINGS = {
 	// number is set once, against the finished state: a ceiling lowered halfway
 	// through a change and breached by the rest of it guards nothing.
 	// → 1450 in ADR-261: paintSend took the Send label out of the view.
-	"sidebar.ts": 1450,
+	// → 1422 in ADR-263: the minimize toggle went.
+	"sidebar.ts": 1422,
 	// main.ts dropped under DEFAULT_MAX after the #121 service split — no ceiling needed.
 	// settings.ts dropped from 528 to a ~90-line shell once each section moved to
 	// ui/settings/ (ADR-209) — the split this comment used to ask for. No ceiling

@@ -1,6 +1,8 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-262 (conversation settings open inside the panel, and slide down to close).*
+*Last updated: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
+
+*Previously: 2026-12-23 — ADR-262 (conversation settings open inside the panel, and slide down to close).*
 
 *Previously: 2026-12-23 — ADR-261 (Send is the right end of the input).*
 *Previously, 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
@@ -868,7 +870,7 @@ Deliberately not done: threading `settings`/logging into `ToolHandler.execute` �
 
 ### ADR-037 — Temperature slider replaces text input; collapsible input area
 
-**Status:** Active
+**Status:** Active for the temperature slider; the collapsible input area is withdrawn by ADR-263
 
 **Context:** Two follow-up UX requests on the work from ADR-036. First, the temperature text field required typing a number and clicking Save, with a `Notice` on invalid input (`invalidTemperature`) — the user asked for a slider instead, defaulting to the effective value already in use elsewhere (`conversation.temperature ?? settings.temperature`). Second, there was no way to reclaim vertical space from the input area for the chat scroll area; three collapse patterns already existed in this codebase for other UI (the summary panel's class-toggle, long-message bubble collapse, navigator sections) but none for the input area itself.
 
@@ -894,7 +896,7 @@ For the input area, the user chose to mirror the summary panel's pattern exactly
 
 ### ADR-039 — Input-area minimize reworked: persistent toolbar, reference row folded in, expand-and-act icons
 
-**Status:** Active
+**Status:** Withdrawn by ADR-263
 
 **Context:** Last session's collapsible input area (ADR-037) had three gaps once the user tried it in practice. First, "minimize the whole input area" was meant to include the reference/attached-notes row (`.p-ref-row`, the context-note pills shown above the textarea) — but that row is a separate sibling element with its own independent visibility logic, and stayed visible even when the input area collapsed. Second, collapsing hid the entire toolbar behind a single generic expand button (`.p-input-collapsed-bar`), so none of the toolbar's actions (attach/save/sparkle/optimize/template) were reachable without expanding first — the user wanted all of them usable directly from the minimized state, with a click both expanding the input area and firing that icon's action in one step. Third, ADR-037 deliberately reused the same `arrow-down` glyph for both collapse and expand; the user now wants a directional pair instead.
 
@@ -5719,3 +5721,15 @@ Driven with real touch events in Chromium: short drag, long drag, start on the c
 ### Addendum 2 (2026-12-23): the action sheet had the same fault
 
 Reported with a screenshot: Send's long-press menu docks at the very foot of the sidebar, so Obsidian's bar covered its last row. The same sheet serves the header's ⌄ menu and the effort and language pickers. It now takes the reserve the two panels take, and `padListAboveKeyboard` lifts it when it is opened while typing. `tests/nativeBar.test.ts` lists every surface at `inset: 0` with the element at its foot, and fails on a new one that has no reserve.
+
+---
+
+### ADR-263 — The input can no longer be minimized
+**Date:** 2026-12-23
+**Status:** accepted. Withdraws ADR-037 and ADR-039.
+
+**Context:** The arrow in the input toolbar hid the composer, the reference row and Send, leaving the icons. Obsidian 1.16 brings its own ✕ beside the keyboard on the phone, and the arrow took a sixth place in a toolbar that shares its row with the warning and the model suggestion.
+
+**Decision:** The arrow is removed on every device, with everything that existed for it: the `collapsed` class and its rules, the four "expand first" calls in the attach, save, template and optimize actions, `ReferenceRowDeps.isInputCollapsed`, and the two strings. The state was never stored, so there is nothing to migrate.
+
+**Consequences:** The two controls do not do the same thing. Obsidian's ✕ puts the keyboard away; it does not hide the input. On a desktop, and on a phone while reading, the input now always takes its two lines. Accepted by the user, who asked for the removal.

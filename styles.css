@@ -2747,7 +2747,7 @@ body,
   --p-send-w: 46px;
 }
 /* Room for Send, which stands at the right end of the whole area (ADR-261). */
-.p-input-area:not(.collapsed) { padding-right: calc(var(--p-send-w) + var(--s2)); }
+.p-input-area { padding-right: calc(var(--p-send-w) + var(--s2)); }
 
 /* The composer (D-52): a contenteditable, so an attached note can sit in the
    text as a chip. It keeps the textarea's metrics exactly — mono, 1.55 line
@@ -2896,16 +2896,6 @@ body.is-phone .workspace-drawer .p-input-area {
 @keyframes p-auto-arm-pulse {
   0%, 100% { color: var(--text-faint); }
   50%      { color: var(--color-accent); }
-}
-
-/* Minimized input: hide everything that belongs to composing a message — the
-   textarea, Send, and the send-adjacent token estimate + max-tokens warning.
-   Only the toolbar icons (incl. the expand arrow) stay. */
-.p-input-area.collapsed .p-composer,
-.p-input-area.collapsed .p-send-wrap,
-.p-input-area.collapsed .p-send,
-.p-input-area.collapsed .p-send-hint {
-  display: none;
 }
 
 /* ── Send: the right end of the input (ADR-261) ──
@@ -3579,13 +3569,8 @@ body.is-desktop .pythia-conv-suggest-item:hover .pythia-conv-suggest-delete {
 .p-pricing-disclaimer { font-size: var(--p-font-small); line-height: 1.45; }
 
 /* ── Optimizer model suggestion beside Send (ADR-181) ──
-   Reads as a pill: accent border and text, mono caps rhythm. Accepted = accent
-   fill, which is STATE — no transition on it (ADR-155), and text on the fill
-   follows hard rule 6a. */
-.p-input-area.collapsed .p-model-hint {
-  display: none;
-}
-
+   `.p-model-hint` needs no rule here: its look is .pb-secondary, and accepted is
+   that role's active fill. Only the cost dots are its own. */
 .pythia-view .p-model-hint-cost {
   opacity: 0.7;
   letter-spacing: -1px;

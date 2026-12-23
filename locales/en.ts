@@ -557,10 +557,6 @@ const en = {
 	saveBtn:           "Save",
 	okBtn:             "OK",
 
-	// ── Input area ──────────────────────────────────────────────────────────────
-	minimizeInputTooltip: "Minimize input",
-	expandInputTooltip:   "Expand input",
-
 	// ── #-mention note picker ─────────────────────────────────────────────────
 	inlineAttachAll:    "Attach all ({{count}})",
 	inlineDrillTooltip: "Open folder",
