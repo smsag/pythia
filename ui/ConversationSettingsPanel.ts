@@ -1,4 +1,4 @@
-import { DropdownComponent, Setting, SliderComponent, setIcon } from "obsidian";
+import { DropdownComponent, Notice, Setting, SliderComponent, setIcon } from "obsidian";
 import type { Conversation, Provider, EffortLevel, OutputLanguage } from "../models/types";
 import type { PythiaSettings } from "../models/settings";
 import { noticeFailure } from "./failureNotice";
@@ -12,6 +12,7 @@ import { maxTokensAdvice } from "../services/settingsAdvice";
 import { languageOptions, languageOptionLabel } from "./languageOptions";
 import { attachOutsideDismiss } from "./outsideDismiss";
 import { attachTap } from "./tapActivate";
+import { attachSwipeDown } from "./swipeDown";
 import { padListAboveKeyboard } from "./keyboardInset";
 
 export interface ConversationSettingsHost {
@@ -26,13 +27,18 @@ export interface ConversationSettingsHost {
 	onClosed(): void;
 }
 
+/** How long the panel slides down before it is gone; `.is-leaving` in styles.css. */
+export const LEAVE_MS = 180;
+
 /**
  * A conversation's settings, drawn over the chat inside the panel (ADR-262).
  *
  * Not a dialog: on a phone Obsidian 1.16 opens a dialog in the main window,
  * closes the sidebar for it and leaves its own sidebar button on the dialog's ✕.
  * Inside the panel nothing of Obsidian's lies over the controls. Values are a
- * draft until Save; ‹ and Escape leave without saving.
+ * draft until Save. The chevron at the top, Escape and sliding the top down close
+ * without saving; the slide alone refuses while something is unsaved, because it
+ * is the one of the three that happens by accident.
  */
 export class ConversationSettingsPanel {
 	private cleanup: (() => void) | null = null;
@@ -40,7 +46,7 @@ export class ConversationSettingsPanel {
 
 	constructor(private readonly host: ConversationSettingsHost) {}
 
-	/** Close without saving. Safe when nothing is open. */
+	/** Close at once, without saving. Safe when nothing is open. */
 	close(): void { this.cleanup?.(); }
 
 	/** The view shows another conversation now: a draft for the old one must not outlive it. */
@@ -56,29 +62,59 @@ export class ConversationSettingsPanel {
 
 		const panel = this.host.getContainer().createDiv({
 			cls: "p-conv-settings",
-			attr: { role: "region", "aria-label": t("convSettingsTitle") },
+			attr: { role: "region", tabindex: "-1", "aria-label": t("convSettingsTitle") },
 		});
 		const head = panel.createDiv({ cls: "p-conv-settings-head" });
-		const backBtn = head.createEl("button", {
-			cls: "pb pb-icon is-nav p-conv-settings-back",
-			attr: { type: "button", "aria-label": t("convSettingsBack"), title: t("convSettingsBack") },
+		// Obsidian reads a vertical swipe as its own gesture unless told not to.
+		head.dataset.ignoreSwipe = "true";
+		const closeBtn = head.createEl("button", {
+			cls: "pb pb-icon is-nav p-conv-settings-close",
+			attr: { type: "button", "aria-label": t("convSettingsClose"), title: t("convSettingsClose") },
 		});
-		setIcon(backBtn, "chevron-left");
-		head.createDiv({
+		setIcon(closeBtn, "chevron-down");
+		const titleRow = head.createDiv({ cls: "p-conv-settings-title-row" });
+		titleRow.createDiv({
 			cls: "p-conv-settings-title",
 			text: t("convSettingsTitle"),
 			attr: { role: "heading", "aria-level": "2" },
 		});
-		const saveBtn = head.createEl("button", { cls: "pb pb-primary p-conv-settings-save", text: t("saveBtn"), attr: { type: "button" } });
+		const saveBtn = titleRow.createEl("button", { cls: "pb pb-primary p-conv-settings-save", text: t("saveBtn"), attr: { type: "button" } });
 		const contentEl = panel.createDiv({ cls: "p-conv-settings-body" });
 
-		const detachEscape = attachOutsideDismiss(() => true, () => this.close(), { escape: true, pointer: false });
+		const detachEscape = attachOutsideDismiss(() => true, () => leave(), { escape: true, pointer: false });
 		const keyboardInset = padListAboveKeyboard(panel, contentEl);
+		// Measured again once the panel has slid up: until then its foot is elsewhere.
+		// No motion, no `animationend`: the class must not be left on.
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		panel.toggleClass("is-entering", !still);
+		const entered = (): void => { panel.removeClass("is-entering"); keyboardInset.apply(); };
+		panel.addEventListener("animationend", entered);
+		let leaving: number | undefined;
+		/** Slide down, then close. */
+		const leave = (): void => {
+			if (leaving !== undefined || !panel.isConnected) return;
+			panel.removeClass("is-entering");
+			if (still) { this.close(); return; }
+			panel.addClass("is-leaving");
+			leaving = window.setTimeout(() => this.close(), LEAVE_MS);
+		};
+		const detachSwipe = attachSwipeDown(panel, {
+			zone: head,
+			// A finger or a pen; a mouse has the chevron.
+			canStart: (e) => e.pointerType !== "mouse" && leaving === undefined && !saving && !panel.hasClass("is-entering"),
+			onClose: () => {
+				if (JSON.stringify(draft()) === untouched) { leave(); return; }
+				panel.style.transform = "";
+				new Notice(t("convSettingsUnsaved"));
+			},
+		});
 		this.openFor = conversation.id;
 		this.cleanup = () => {
 			this.cleanup = null;
 			this.openFor = null;
+			window.clearTimeout(leaving);
 			detachEscape();
+			detachSwipe();
 			keyboardInset.detach();
 			// Only if focus was in here: a panel closed by a conversation switch
 			// must not pull it out of the note being written.
@@ -86,7 +122,7 @@ export class ConversationSettingsPanel {
 			panel.remove();
 			if (hadFocus) this.host.onClosed();
 		};
-		attachTap(backBtn, () => this.close());
+		attachTap(closeBtn, leave);
 
 		let selectedProvider = conversation.provider;
 		let selectedModel = conversation.model;
@@ -425,15 +461,25 @@ export class ConversationSettingsPanel {
 			});
 
 		let saving = false;
+		/** What Save would store now. An untouched field stays "inherit": the
+		 *  readout said `· Standard`, and Save must not quietly turn that into a
+		 *  pinned override that stops following the global default. */
+		const draft = () => ({
+			provider: selectedProvider,
+			model: (customInput && customInput.style.display !== "none" && customInput.value.trim()) || selectedModel,
+			temperature: temperatureIsDefault ? undefined : temperatureValue,
+			effort: effortValue === "" ? undefined : effortValue,
+			maxTokens: maxTokensIsDefault ? undefined : maxTokensValue,
+			outputLanguage: languageValue,
+			theme: themeValue,
+		});
+		const untouched = JSON.stringify(draft());
 		const save = async (): Promise<void> => {
 			if (saving) return;
 			// Read again, not the object from open(): a sync may have replaced it
 			// while the panel was open (principle 7).
 			const c = this.host.getConversation();
 			if (!c || c.id !== conversation.id) { this.close(); return; }
-			if (customInput && customInput.style.display !== "none" && customInput.value.trim()) {
-				selectedModel = customInput.value.trim();
-			}
 			// What Save changes, kept so a failed save does not leave the
 			// in-memory conversation holding values the disk never saw.
 			const before = {
@@ -441,16 +487,7 @@ export class ConversationSettingsPanel {
 				effort: c.effort, maxTokens: c.maxTokens,
 				outputLanguage: c.outputLanguage, theme: c.theme,
 			};
-			c.provider = selectedProvider;
-			c.model = selectedModel;
-			// An untouched field stays "inherit": the readout said `· Standard`,
-			// and Save must not quietly turn that into a pinned override that
-			// stops following the global default the next time it changes.
-			c.temperature = temperatureIsDefault ? undefined : temperatureValue;
-			c.effort = effortValue === "" ? undefined : effortValue;
-			c.maxTokens = maxTokensIsDefault ? undefined : maxTokensValue;
-			c.outputLanguage = languageValue;
-			c.theme = themeValue;
+			Object.assign(c, draft());
 			const closeThis = this.cleanup;
 			saving = saveBtn.disabled = true;
 			try {
@@ -462,9 +499,9 @@ export class ConversationSettingsPanel {
 				return; // stay open: the choices are still on screen to retry
 			}
 			// Only this opening: one closed and opened again meanwhile is a new draft.
-			if (this.cleanup === closeThis) this.close();
+			if (this.cleanup === closeThis) leave();
 		};
 		attachTap(saveBtn, () => void save());
-		backBtn.focus({ preventScroll: true });
+		panel.focus({ preventScroll: true });
 	}
 }

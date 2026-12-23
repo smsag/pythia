@@ -95,7 +95,8 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     noteLinks.ts              ← openNotePath (by exact path, never creates) · onNoteLinkClick (the chat's [[link]] handler) · fillNoteWriteChip / paintNoteWrites — the ✓ chip, live and persisted (ADR-218)
     bubbleToggle.ts           ← the show-more toggle under a long user message
     postCommitNaming.ts       ← after an answer commits: the conversation title and the chapter name, in the background
-    ConversationSettingsPanel.ts ← conversation settings over the chat (`.p-conv-settings`): ‹ · title · Save, never a dialog; Save re-reads the conversation, a switch closes it (ADR-262)
+    ConversationSettingsPanel.ts ← conversation settings over the chat (`.p-conv-settings`): chevron down · title · Save, never a dialog; Save re-reads the conversation, a switch closes it (ADR-262)
+    swipeDown.ts              ← attachSwipeDown: the ONE drag-to-dismiss (action sheet · conversation settings); a cancelled gesture springs back (ADR-262)
     ReferenceRowController.ts ← the pill strip above the composer, and the × that also clears a note's link from the composer
     accentContrast.ts         ← readable --p-on-accent for the current theme accent
     longPress.ts              ← shared 450 ms press-and-hold gesture (pure, unit-tested)
@@ -176,6 +177,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     de.ts                     ← German i18n strings
     chart.{en,de}.ts          ← the chart card's strings; the PARSER's errors stay English on purpose (they go to the model and into bug reports)
     vaultContext.{en,de}.ts   ← the vault-context strings (settings section, status row, the needs-Schreibstube notice), spread into en and de (ADR-224)
+    conversationSettings.{en,de}.ts ← the conversation settings' strings (ADR-262)
     settings.{en,de}.ts       ← the settings tab's strings, section names and intros first in render order (ADR-209)
   docs/
     pythia-spec.md            ← product spec: problem, user stories, the UI vocabulary map (every surface → its class → its owner), and the deferred-decision register (D-1…)
@@ -413,7 +415,7 @@ Order left→right (ADR-165, revising ADR-098): search · name (grows) · [ctx c
 - **Instructions `.p-inst`** (ADR-165): one bordered mono group of three segments, each its own tap target. **Model** opens the model popover; **effort** and **language** open a choice picker (`ui/choicePicker.ts` — anchored popover on desktop, bottom sheet on mobile). What they show comes from `ui/instructionState.ts` only — never re-derive the resolution in the header
 - **A segment shows what the send uses, resolved** (`Hoch`, `DE`, `AUTO`), never a bare "Standard". **Accent tint (`.is-pinned`) = set for this conversation; plain = follows the plugin settings.** Every picker's first row returns to the default and stores `undefined` (principle 6); a test fails if it stores the value
 - `AUTO` = no language instruction (ADR-148's `auto`). `obsidian` shows the resolved locale code. A model without effort shows a dimmed `—` (`.is-off`) and tapping says so; a stored effort on such a model is kept, not tinted
-- **Conversation settings are a surface of the panel, not a dialog** (ADR-262): `ui/ConversationSettingsPanel.ts`, `.p-conv-settings`. A dialog opens in Obsidian's main window, under Obsidian's own buttons. ‹ and Escape leave without saving. **A surface at `inset: 0` covers the padding Obsidian reserves for its floating bar**, so its scroll area must repeat it (the rule beside `.p-conv-settings-body`)
+- **Conversation settings are a surface of the panel, not a dialog** (ADR-262): `ui/ConversationSettingsPanel.ts`, `.p-conv-settings`. A dialog opens in Obsidian's main window, under Obsidian's own buttons. The chevron and Escape close without saving; **a slide never discards**: with unsaved changes the panel springs back and says so. **A surface at `inset: 0` covers the padding Obsidian reserves for its floating bar**, so its scroll area must repeat it (the rule beside `.p-conv-settings-body`)
 - Temperature and token limit stay out of the header (conversation settings; the token warning stays beside Send)
 - **Menu `⌄`** (`.p-hdr-menu`): rename · copy link · conversation settings · what Pythia sends (`InstructionsModal`, read-only, ADR-232). Rename and link no longer have header buttons
 - **Rename has two verbs on one row** (ADR-186): the row edits by hand; its trailing ↻ (`ActionSheetItem.trailing`) renames with AI **without opening the editor** — from the summary plus the last exchange (`retitleConversation`), never the first exchange. The editor `.p-rename-input` is the title made editable: same font, weight, line-height and padding as `.p-title`, no border/underline/fill — never let Obsidian's input chrome back in

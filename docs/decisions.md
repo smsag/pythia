@@ -1,6 +1,6 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-262 (conversation settings open inside the panel).*
+*Last updated: 2026-12-23 — ADR-262 (conversation settings open inside the panel, and slide down to close).*
 
 *Previously: 2026-12-23 — ADR-261 (Send is the right end of the input).*
 *Previously, 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
@@ -5702,3 +5702,16 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **Not done.** The other dialogs (D-85).
 
 **Guards.** `tests/conversationSettingsPanel.test.ts`; the role and cascade tests mount the controls inside the panel. Rendered in Chromium with Obsidian 1.16's app.css for phone (light, dark, scrolled) and desktop. Not yet confirmed on an iPhone.
+
+### Addendum (2026-12-23): it slides down to close, and ‹ is gone
+
+User's idea. The panel covers the chat, so it leaves the way it came: a **chevron pointing down**, centred at the top edge, closes it on a tap, and the whole top slides down under the finger. ‹ is removed. Save stays beside the title.
+
+- **A slide does not discard.** It is the one way out that happens by accident, so with unsaved changes the panel springs back and a Notice names both ways on: Save, or the chevron. The chevron and Escape still discard, as before.
+- **Only the top drags.** The rows below scroll, and a slider sits among them. A mouse does not drag; it has the chevron.
+- **One drag-to-dismiss**: `ui/swipeDown.ts`, taken out of `ActionSheet` and shared. It closes past 80px or on a flick (the sheet's comment promised a flick, its code had none). A gesture the system cancels springs back; the sheet used to close on it.
+- `data-ignore-swipe` on the top keeps Obsidian from reading the slide as its own gesture.
+- With reduced motion there is no animation and the panel closes at once.
+- The strings moved to `locales/conversationSettings.{en,de}.ts`; `de.ts` was at its size limit.
+
+Driven with real touch events in Chromium: short drag, long drag, start on the chevron, unsaved changes, tap, reduced motion. Not yet confirmed on an iPhone.

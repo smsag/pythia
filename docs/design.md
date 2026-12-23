@@ -1,6 +1,6 @@
 # Pythia — Design System
 
-*Last updated: 2026-12-23 — ADR-262: conversation settings are drawn over the chat (`.p-conv-settings`), ‹ at the left and Save at the right of the top row; `.pb-icon.is-nav` is the 44px way out.*
+*Last updated: 2026-12-23 — ADR-262: conversation settings are drawn over the chat (`.p-conv-settings`) and slide down to close; the chevron at the top edge is `.pb-icon.is-nav`, 72×32px on touch.*
 
 *Previously: 2026-12-23 — ADR-261: Send is the right end of the input, a glyph without a caption (`.pb-primary.is-edge`), with a pocket around Obsidian's ✕ on an iPhone.*
 
@@ -600,7 +600,7 @@ The Vault context section opens with a plain `Setting` row named **Search by mea
 
 ### Conversation settings (`.p-conv-settings`: temperature, max tokens, language, theme)
 
-Drawn over the chat inside the panel, on every device (ADR-262). The top row holds ‹ (`pb pb-icon is-nav`, 44px on touch), the title and **Save** (`pb pb-primary`), and stays in place while the rows scroll. ‹ and Escape leave without saving; there is no separate Cancel. Rows are one column at every width, split by a hairline. The scroll area keeps its end clear of Obsidian's floating bar on a phone, and of the keyboard. The notes below that say *modal* or *Cancel* describe the same rows before ADR-262.
+Drawn over the chat inside the panel, on every device (ADR-262). The top holds a centred `chevron-down` (`pb pb-icon is-nav`, 72×32px on touch) over the title and **Save** (`pb pb-primary`), and stays in place while the rows scroll. It slides up on open. The chevron and Escape close without saving; there is no separate Cancel. **Sliding the top down closes it too**, but springs back with a Notice while something is unsaved. No motion under `prefers-reduced-motion`. Rows are one column at every width, split by a hairline. The scroll area keeps its end clear of Obsidian's floating bar on a phone, and of the keyboard. The notes below that say *modal* or *Cancel* describe the same rows before ADR-262.
 
 Per-conversation temperature is a `SliderComponent` (0–1, step 0.05, dynamic tooltip), defaulting to the effective value (`conversation.temperature ?? settings.temperature ?? 1.0`). Follows the modal's existing draft-until-Save convention — dragging updates a local value; Save commits it alongside provider/model, Cancel discards it. A **permanent mono readout** (`.p-param-readout`, `--font-smaller`/`--text-muted`) sits right of the slider: Obsidian's dynamic tooltip only exists mid-drag and on touch hides under the finger, so it is the only always-visible statement of the value. It reads `0.70 · Standard` while the conversation has no override of its own and drops the tag to plain `0.70` the moment the slider moves; it is fed by the raw `input` event on `slider.sliderEl`, not only `onChange`, so it tracks the drag on builds where `onChange` fires on release. **Unsupported parameters:** `Setting.setDisabled` only marks the row — the control underneath stays draggable — so the slider is additionally disabled through the component and the control area carries `.p-param-off` (opacity 0.5, `pointer-events: none`), matching what the effort segments already did by hand. This matters on reasoning models, where temperature is unsupported precisely when effort is.
 

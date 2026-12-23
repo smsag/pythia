@@ -1,6 +1,6 @@
 # Pythia — Architecture
 
-*Last updated: 2026-12-23 — ADR-262: conversation settings moved from `suggest/ConversationSettingsModal.ts` to `ui/ConversationSettingsPanel.ts`, a surface over the chat owned by `HeaderController`; `ui/keyboardInset.ts` gains `padListAboveKeyboard`, shared with the conversation panel.*
+*Last updated: 2026-12-23 — ADR-262: conversation settings moved from `suggest/ConversationSettingsModal.ts` to `ui/ConversationSettingsPanel.ts`, a surface over the chat owned by `HeaderController`; `ui/keyboardInset.ts` gains `padListAboveKeyboard`, shared with the conversation panel; new `ui/swipeDown.ts` (`attachSwipeDown`), the one drag-to-dismiss, shared by it and `ActionSheet`.*
 
 *Previously: 2026-12-23 — ADR-261: `ui/toolbarIcons.ts` gains `paintSend(btn, state)`, the one place that draws Send, Stop and the optimizer's spinner; `ui/keyboardInset.ts` sets `is-keyboard-open` on the pane.*
 

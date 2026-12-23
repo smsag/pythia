@@ -390,7 +390,7 @@ body,
 @media (pointer: coarse) {
   :is(.pythia-view, .pythia-modal) .pb { min-height: 32px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-icon:not(.is-float) { width: 32px; height: 32px; }
-  :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav:not(.is-float) { width: 44px; height: 44px; }
+  :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav:not(.is-float) { width: 72px; height: 32px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-link,
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-inline { margin-block: -8px; }
 }
@@ -3252,14 +3252,19 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
   flex-direction: column;
   background: var(--background-primary);
 }
+/* The whole top follows the finger; the browser must not scroll with it. */
 .p-conv-settings-head {
   display: flex;
-  align-items: center;
-  gap: var(--s1);
+  flex-direction: column;
+  align-items: center; /* the chevron; the title row takes the full width */
   flex-shrink: 0;
-  padding: var(--s1) var(--s3);
+  padding: var(--s1) var(--s3) var(--s2);
   border-bottom: 1px solid var(--background-modifier-border);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
+.p-conv-settings-title-row { display: flex; width: 100%; align-items: center; gap: var(--s2); }
 .p-conv-settings-title {
   flex: 1;
   min-width: 0;
@@ -3270,9 +3275,17 @@ body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:n
   font-weight: 600;
   color: var(--text-normal);
 }
-/* The chevron's own whitespace, so the glyph lines up with the rows below. */
-.p-conv-settings-back { flex-shrink: 0; margin-left: calc(-1 * var(--s2)); }
+.p-conv-settings:focus { outline: none; } /* focused on open so Tab starts here; not a control */
+.p-conv-settings-close,
 .p-conv-settings-save { flex-shrink: 0; }
+/* The panel's edge while it slides over the chat; outside the view at rest. */
+.p-conv-settings::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--background-modifier-border);
+}
 .p-conv-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--s3) var(--s4); }
 /* Obsidian 1.16 floats its bar over the foot of a phone's sidebar and pads the
    view for it. A surface at `inset: 0` covers that padding, so its scroll area
@@ -3284,6 +3297,15 @@ body.has-native-chrome.is-phone:not(.is-android) .workspace-drawer :is(.p-conv-s
 body.has-native-chrome.is-phone.is-android .workspace-drawer.has-native-bottom-bar :is(.p-conv-settings-body, .p-history-list) {
   padding-bottom: calc(var(--safe-area-inset-bottom, 0px) + 88px);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .p-conv-settings { transition: transform 0.18s ease-out; }
+  /* A class of its own: the slide up must not play again after a spring back. */
+  .p-conv-settings.is-entering { animation: p-conv-settings-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+  .p-conv-settings.is-dragging { transition: none; }
+}
+@keyframes p-conv-settings-in { from { transform: translateY(100%); } }
+/* Over the inline transform of a slide, from wherever the finger let go. */
+.p-conv-settings.is-leaving { transform: translateY(100%) !important; pointer-events: none; }
 /* One column at every width: the panel is as narrow on a desktop as on a phone. */
 .pythia-view .p-conv-settings-body .setting-item {
   display: block;

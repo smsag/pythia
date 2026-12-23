@@ -53,7 +53,7 @@ const PHONE_SETTINGS = ["workspace-leaf-content", "view-content pythia-view", "p
 
 const BUTTONS = [
 	"pb pb-primary is-edge p-send", "pb pb-primary is-edge p-send stop", "pb pb-secondary p-trunc-btn", "pb pb-secondary p-model-hint is-accepted",
-	"pb pb-quiet p-del-cancel", "pb pb-destructive p-del-confirm", "pb pb-link p-fork-anchor-open", "pb pb-icon p-hdr-btn", "pb pb-icon is-nav p-conv-settings-back",
+	"pb pb-quiet p-del-cancel", "pb pb-destructive p-del-confirm", "pb pb-link p-fork-anchor-open", "pb pb-icon p-hdr-btn", "pb pb-icon is-nav p-conv-settings-close",
 	"pb pb-icon p-tool-btn is-active", "pb pb-icon is-inline p-wikilink-x", "pb pb-icon is-float p-index-trigger",
 	"pb pb-seg p-inst-seg", "pb pb-seg p-inst-seg is-pinned", "pb pb-tab p-compare-tab is-active", "pb pb-chip-warn p-ctx-chip",
 ];

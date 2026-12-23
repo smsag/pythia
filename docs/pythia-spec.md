@@ -165,7 +165,7 @@ The view is one `ItemView` (`PYTHIA_VIEW_TYPE = "pythia"`), built imperatively i
 
 | Surface | Class | Owner | Opened by |
 |---|---|---|---|
-| Conversation settings | `.p-conv-settings` (inset 0 over the view) → `-head` (`-back` ‹ · `-title` · `-save`) · `-body` | `ui/ConversationSettingsPanel.ts` | ⌄ menu · model popover footer · the token warning beside Send (ADR-262) |
+| Conversation settings | `.p-conv-settings` (inset 0 over the view) → `-head` (`-close` ⌄, or slide down · `-title` · `-save`) · `-body` | `ui/ConversationSettingsPanel.ts` | ⌄ menu · model popover footer · the token warning beside Send (ADR-262) |
 | Conversation panel | `.p-history` (inset 0 over the view) | `ui/HistoryController.ts` | header loupe, or pick mode |
 | ↳ search row | `.p-switcher-search` · `.p-switcher-input` · `.p-switcher-clear` | " | always |
 | ↳ list | `.p-history-list` → `.p-history-group`, `.p-history-row` | " | " |

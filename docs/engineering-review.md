@@ -1,6 +1,6 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel, with ‹ at the left. The conversation list's last rows ended under Obsidian's bottom bar; same fix. Other dialogs are open (D-85).*
+*Updated: 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel and slide down to close. The conversation list's last rows ended under Obsidian's bottom bar; same fix. Other dialogs are open (D-85).*
 
 *Previously, 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
 

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 //
-// Conversation settings are drawn inside the panel, with ‹ at the left (ADR-262):
+// Conversation settings are drawn inside the panel and slide down to close (ADR-262):
 // a dialog would open in Obsidian's main window, under Obsidian's own buttons.
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -52,6 +52,8 @@ import type PythiaPlugin from "../main";
 import type { PythiaSidebarView } from "../sidebar";
 import type { Conversation } from "../models/types";
 import { t } from "../i18n";
+import { Notice } from "obsidian";
+import { LEAVE_MS } from "../ui/ConversationSettingsPanel";
 
 type Header = { openConversationSettings(): void };
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -63,7 +65,7 @@ describe("conversation settings inside the panel (ADR-262)", () => {
 	let conv: Conversation;
 
 	const panel = () => pane().querySelector<HTMLElement>(".p-conv-settings");
-	const back = () => panel()!.querySelector<HTMLButtonElement>(".p-conv-settings-back")!;
+	const chevron = () => panel()!.querySelector<HTMLButtonElement>(".p-conv-settings-close")!;
 	const save = () => panel()!.querySelector<HTMLButtonElement>(".p-conv-settings-save")!;
 	const row = (name: string) =>
 		Array.from(panel()!.querySelectorAll<HTMLElement>(".setting-item")).find((r) => r.querySelector(".setting-item-name")?.textContent === name)!;
@@ -74,42 +76,59 @@ describe("conversation settings inside the panel (ADR-262)", () => {
 		el.dispatchEvent(new Event("input"));
 	};
 
+	/** Without motion the panel closes at once, so a test need not wait. */
+	const motion = (on: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: !on, addEventListener() {}, removeEventListener() {} }));
+	const pointer = (type: string, y: number, at: number, pointerType = "touch") => {
+		const e = new Event(type, { bubbles: true });
+		for (const [k, v] of Object.entries({ clientY: y, pointerId: 1, pointerType, timeStamp: at })) Object.defineProperty(e, k, { value: v });
+		panel()!.querySelector(".p-conv-settings-title")!.dispatchEvent(e);
+	};
+	const slide = (px: number, ms = 1000, end = "pointerup", type = "touch") => {
+		pointer("pointerdown", 100, 0, type);
+		pointer("pointermove", 100 + px, ms, type);
+		pointer(end, 100 + px, ms, type);
+	};
+	afterEach(() => vi.unstubAllGlobals());
+
 	beforeEach(async () => {
+		motion(false);
+		(Notice as unknown as { shown: string[] }).shown.length = 0;
 		document.body.innerHTML = "";
 		plugin = await makePlugin();
 		conv = await seedConversation(plugin, { name: "EZB", messages: [userMsg("m1", "hi")] } as Partial<Conversation>);
 		({ view, pane } = await mountView(plugin));
 	});
 
-	it("covers the panel, with ‹ first and Save last in its top row", () => {
+	it("covers the panel, with the chevron at the top and Save beside the title", () => {
 		open();
 		expect(panel()!.parentElement).toBe(pane());
 		const head = panel()!.querySelector(".p-conv-settings-head")!;
-		expect(head.firstElementChild).toBe(back());
-		expect(head.lastElementChild).toBe(save());
-		expect(back().getAttribute("aria-label")).toBe(t("convSettingsBack"));
-		expect(document.activeElement).toBe(back());
+		expect(head.firstElementChild).toBe(chevron());
+		expect(head.lastElementChild!.lastElementChild).toBe(save());
+		expect(head.querySelectorAll("button")).toHaveLength(2);
+		expect(chevron().getAttribute("aria-label")).toBe(t("convSettingsClose"));
+		expect(document.activeElement).toBe(panel());
 	});
 
-	it("‹ goes back to the chat without saving", () => {
+	it("the chevron goes back to the chat without saving", () => {
 		open();
 		setTheme("Zinsen");
-		back().click();
+		chevron().click();
 		expect(panel()).toBeNull();
 		expect(conv.theme).toBeUndefined();
 		expect(document.activeElement).toBe(pane().querySelector(".p-hdr-menu"));
 	});
 
-	it("a tap on ‹ ends with the tap, so it cannot fall through onto the chat (ADR-258)", () => {
+	it("a tap on the chevron ends with the tap, so it cannot fall through onto the chat (ADR-258)", () => {
 		open();
-		back().dispatchEvent(new Event("touchstart"));
+		chevron().dispatchEvent(new Event("touchstart"));
 		const end = new Event("touchend", { cancelable: true });
-		back().dispatchEvent(end);
+		chevron().dispatchEvent(end);
 		expect(end.defaultPrevented).toBe(true);
 		expect(panel()).toBeNull();
 	});
 
-	it("Escape goes back", async () => {
+	it("Escape closes", async () => {
 		open();
 		await tick();
 		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
@@ -158,6 +177,61 @@ describe("conversation settings inside the panel (ADR-262)", () => {
 		const other = await seedConversation(plugin, { name: "Other" });
 		await view.setActiveConversation(other);
 		expect(panel()).toBeNull();
+	});
+
+	it("sliding the top down closes it", () => {
+		open();
+		slide(120);
+		expect(panel()).toBeNull();
+	});
+
+	it("a flick closes, a short slow drag or a cancelled one springs back", () => {
+		open();
+		slide(50, 1000);
+		expect(panel()!.style.transform).toBe("");
+		slide(200, 1000, "pointercancel");
+		expect(panel()!.style.transform).toBe("");
+		slide(40, 40);
+		expect(panel()).toBeNull();
+	});
+
+	it("a slide with unsaved changes springs back and says so; the chevron discards", () => {
+		open();
+		setTheme("Zinsen");
+		slide(200);
+		expect(panel()!.style.transform).toBe("");
+		expect((Notice as unknown as { shown: string[] }).shown).toEqual([t("convSettingsUnsaved")]);
+		setTheme("");
+		slide(200);
+		expect(panel()).toBeNull();
+		open();
+		setTheme("Zinsen");
+		chevron().click();
+		expect(panel()).toBeNull();
+		expect(conv.theme).toBeUndefined();
+	});
+
+	it("a mouse does not drag it, and Obsidian leaves the top's swipes alone", () => {
+		open();
+		slide(200, 1000, "pointerup", "mouse");
+		expect(panel()).not.toBeNull();
+		expect(panel()!.querySelector<HTMLElement>(".p-conv-settings-head")!.dataset.ignoreSwipe).toBe("true");
+	});
+
+	it("slides out, and one opened during that is not closed by it", () => {
+		motion(true);
+		vi.useFakeTimers();
+		try {
+			open();
+			chevron().click();
+			expect(panel()!.classList.contains("is-leaving")).toBe(true);
+			open();
+			vi.advanceTimersByTime(LEAVE_MS * 2);
+			expect(panel()).not.toBeNull();
+			chevron().click();
+			vi.advanceTimersByTime(LEAVE_MS);
+			expect(panel()).toBeNull();
+		} finally { vi.useRealTimers(); }
 	});
 
 	it("opening twice leaves one panel", () => {
