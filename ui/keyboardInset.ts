@@ -99,6 +99,9 @@ export function updateViewportInsets(container: HTMLElement): void {
 	// Padding, not height: the panel keeps filling and painting its leaf, so
 	// nothing is uncovered and `overflow: hidden` has nothing to crop.
 	if (overlap > 0) container.style.paddingBottom = `${overlap}px`;
+	// Obsidian's floating ✕ is on screen only with the keyboard, and Send curves
+	// around it (ADR-261).
+	container.classList.toggle("is-keyboard-open", overlap > 0);
 }
 
 /**
@@ -146,3 +149,36 @@ export function watchViewport(onChange: () => void): () => void {
 
 /** Obsidian animates the keyboard for 300 ms on iOS; measure again once it has landed. */
 export const KEYBOARD_SETTLE_MS = 350;
+
+/**
+ * Keep the end of `list`, the scroll area of a surface that covers the panel,
+ * reachable above the soft keyboard, and the field being typed in visible.
+ *
+ * The keyboard OVERLAYS the webview rather than resizing it, so `surface` keeps
+ * its full height and its last rows sit underneath. Shared by the conversation
+ * panel (ADR-152), the conversation settings (ADR-262) and the action sheet,
+ * whose `list` is the sheet itself. Call
+ * `apply` after a rebuild of the list, `detach` when the surface closes.
+ */
+export function padListAboveKeyboard(surface: HTMLElement, list: HTMLElement): { apply: () => void; detach: () => void } {
+	let padded = 0;
+	const apply = (): void => {
+		if (!surface.isConnected) return;
+		const vv = window.visualViewport;
+		if (!vv) return;
+		const covered = keyboardOverlap({
+			containerBottom: surface.getBoundingClientRect().bottom,
+			layoutHeight: window.innerHeight,
+			visualHeight: vv.height,
+			visualOffsetTop: vv.offsetTop,
+			keyboardHeight: readKeyboardHeight(),
+		});
+		const pad = covered > 0 ? covered + 8 : 0;
+		list.style.paddingBottom = pad > 0 ? `${pad}px` : "";
+		list.style.scrollPaddingBottom = list.style.paddingBottom;
+		const typing = list.ownerDocument.activeElement;
+		if (pad > padded && typing && list.contains(typing)) typing.scrollIntoView({ block: "nearest" });
+		padded = pad;
+	};
+	return { apply, detach: watchViewport(apply) };
+}

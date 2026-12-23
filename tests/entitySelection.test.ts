@@ -24,7 +24,7 @@ afterEach(() => {
 describe("readEntitySelection", () => {
 	it("accepts a short span in an assistant message and returns the whole message as the passage", () => {
 		selectIn('<div data-msg-id="m1"><p><span id="t">Zähler</span> wird abgelesen.</p></div>', "#t");
-		const result = readEntitySelection(5);
+		const result = readEntitySelection(window.getSelection(), 5);
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 		expect(result.selection.text).toBe("Zähler");
@@ -33,27 +33,27 @@ describe("readEntitySelection", () => {
 
 	it("rejects a selection in a user message — the terminology explained is the model's", () => {
 		selectIn('<div data-msg-id="m1" class="p-msg-user"><p><span id="t">Zähler</span></p></div>', "#t");
-		expect(readEntitySelection(5)).toEqual({ ok: false, reason: "not-applicable" });
+		expect(readEntitySelection(window.getSelection(), 5)).toEqual({ ok: false, reason: "not-applicable" });
 	});
 
 	it("rejects a selection outside any message", () => {
 		selectIn('<div><p><span id="t">Zähler</span></p></div>', "#t");
-		expect(readEntitySelection(5)).toEqual({ ok: false, reason: "not-applicable" });
+		expect(readEntitySelection(window.getSelection(), 5)).toEqual({ ok: false, reason: "not-applicable" });
 	});
 
 	it("rejects a selection past the word cap, which the caller reports", () => {
 		selectIn('<div data-msg-id="m1"><p><span id="t">eins zwei drei vier fünf sechs</span></p></div>', "#t");
-		expect(readEntitySelection(5)).toEqual({ ok: false, reason: "too-long" });
+		expect(readEntitySelection(window.getSelection(), 5)).toEqual({ ok: false, reason: "too-long" });
 	});
 
 	it("lets a person take one more word than a term, for multi-part surnames", () => {
 		selectIn('<div data-msg-id="m1"><p><span id="t">eins zwei drei vier fünf sechs</span></p></div>', "#t");
-		expect(readEntitySelection(6).ok).toBe(true);
+		expect(readEntitySelection(window.getSelection(), 6).ok).toBe(true);
 	});
 
 	it("rejects a long selection even within the word cap", () => {
 		const long = "a".repeat(61);
 		selectIn(`<div data-msg-id="m1"><p><span id="t">${long}</span></p></div>`, "#t");
-		expect(readEntitySelection(5)).toEqual({ ok: false, reason: "too-long" });
+		expect(readEntitySelection(window.getSelection(), 5)).toEqual({ ok: false, reason: "too-long" });
 	});
 });

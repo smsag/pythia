@@ -5,6 +5,9 @@
  * ratchet — they are drawing, not view logic.
  */
 
+import { setIcon } from "obsidian";
+import { t } from "../i18n";
+
 const SVG_ATTR = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.6" };
 
 /** Paperclip — attach a note. */
@@ -23,6 +26,26 @@ export function drawSaveIcon(btn: HTMLElement): void {
 	});
 	svg.createSvg("polyline", { attr: { points: "17 21 17 13 7 13 7 21" } });
 	svg.createSvg("polyline", { attr: { points: "7 3 7 8 15 8" } });
+}
+
+/** Send · Stop · the optimizer is running. */
+export type SendState = "send" | "stop" | "busy";
+const SEND_LOOK = {
+	send: { icon: "arrow-right", label: () => t("sendBtn") },
+	stop: { icon: "square", label: () => t("stopBtn") },
+	busy: { icon: "loader-2", label: () => t("optimizingIndicator") },
+} as const;
+
+/** Send is a glyph with no caption (ADR-261), so the label a screen reader says,
+ *  and Obsidian shows as the tooltip, is set with it. Runs on every typing pause:
+ *  an unchanged state touches nothing. */
+export function paintSend(btn: HTMLElement, state: SendState): void {
+	if (btn.dataset.state === state) return;
+	btn.dataset.state = state;
+	setIcon(btn, SEND_LOOK[state].icon);
+	btn.setAttr("aria-label", SEND_LOOK[state].label());
+	btn.toggleClass("stop", state === "stop");
+	btn.toggleClass("is-busy", state === "busy");
 }
 
 /** The toolbar's shared on/off state: accent fill plus `aria-pressed`. A button

@@ -32,3 +32,15 @@ describe("notes are opened by what resolves (ADR-218 addendum)", () => {
 		expect(offenders).toEqual([]);
 	});
 });
+
+describe("an element is recognised in every window (ADR-260)", () => {
+	// Before Obsidian 1.16 `instanceof` is false for a node of a popout's window:
+	// a link did nothing, and a remote image was let through. `elementAt` or `nodeType`.
+	it("nothing asks a node `instanceof Element`", () => {
+		const offenders = [...sources(ROOT)]
+			.map((path) => relative(ROOT, path).split(sep).join("/"))
+			.filter((rel) => readFileSync(join(ROOT, rel), "utf8").split("\n")
+				.some((line) => !/^\s*(\/\/|\/?\*)/.test(line) && /instanceof (HTML|SVG)?Element\b/.test(line)));
+		expect(offenders).toEqual([]);
+	});
+});

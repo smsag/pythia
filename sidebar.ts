@@ -41,7 +41,7 @@ import { ExchangeActionsController } from "./ui/ExchangeActionsController";
 import { ComparisonController } from "./ui/ComparisonController";
 import { findAnswerEl } from "./ui/AnswerTabsController";
 import { SendHintController } from "./ui/SendHintController";
-import { drawAttachIcon, drawSaveIcon, paintToggle } from "./ui/toolbarIcons";
+import { drawAttachIcon, drawSaveIcon, paintToggle, paintSend } from "./ui/toolbarIcons";
 import { ModelSuggestionController } from "./ui/ModelSuggestionController";
 import { costSnapshot } from "./models/modelPricing";
 import { commitAnswerCharts } from "./services/chartSpec";
@@ -144,8 +144,6 @@ export class PythiaSidebarView extends ItemView {
 	rewrite!: RewriteController;
 
 	private inputAreaEl!: HTMLElement;
-	private inputCollapseBtn!: HTMLButtonElement;
-	private inputAreaCollapsed = false;
 
 	private inlineSuggest!: InlineSuggest;
 	private indexTriggerEl!: HTMLButtonElement;
@@ -345,14 +343,12 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	/** Put the cursor in the composer, ready to type (the open-in-sidebar command). */
-	focusComposer(): void {
-		this.composer?.focus();
-	}
+	focusComposer(): void { if (this.uncoverChat()) this.composer?.focus(); }
 
 	prefillInput(text: string): void {
 		if (!this.composer) return;
 		this.composer.value = text;
-		this.composer.focus();
+		this.focusComposer();
 	}
 
 	triggerAutoPrompt(text: string): void {
@@ -399,7 +395,6 @@ export class PythiaSidebarView extends ItemView {
 			app: this.app,
 			plugin: this.plugin,
 			getConversation: () => this.activeConversation,
-			isInputCollapsed: () => this.inputAreaCollapsed,
 			refreshToolbarToggles: () => this.updateToolbarToggles(),
 			refreshContextInspector: () => this.contextInspector.refresh(),
 			onContextNoteRemoved: (path) => this.composerAttachments.forget(path),
@@ -653,7 +648,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		drawAttachIcon(attachBtn);
 		this.registerDomEvent(attachBtn, "click", () => {
-			this.ensureInputExpanded();
 			this.onAttachNote();
 		});
 
@@ -663,7 +657,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		drawSaveIcon(saveBtn);
 		this.registerDomEvent(saveBtn, "click", () => {
-			this.ensureInputExpanded();
 			void this.onSaveResponse();
 		});
 
@@ -673,7 +666,6 @@ export class PythiaSidebarView extends ItemView {
 		});
 		setIcon(applyTemplateBtn, SOURCE_ICONS.template);
 		this.registerDomEvent(applyTemplateBtn, "click", () => {
-			this.ensureInputExpanded();
 			void this.onApplyTemplate();
 		});
 
@@ -686,13 +678,6 @@ export class PythiaSidebarView extends ItemView {
 		setIcon(this.vaultBtnEl, SOURCE_ICONS.auto);
 		this.registerDomEvent(this.vaultBtnEl, "click", () => this.toggleVaultContext());
 		this.updateToolbarToggles();
-
-		this.inputCollapseBtn = toolbarLeft.createEl("button", {
-			cls: "pb pb-icon p-tool-btn",
-			attr: { title: t("minimizeInputTooltip") },
-		});
-		setIcon(this.inputCollapseBtn, "arrow-down");
-		this.registerDomEvent(this.inputCollapseBtn, "click", () => this.toggleInputArea());
 
 		// Max-tokens warning, sits just left of Send (ADR-162: SendHintController).
 		this.sendHint = new SendHintController({
@@ -710,12 +695,10 @@ export class PythiaSidebarView extends ItemView {
 		});
 		this.modelSuggestion.mount(toolbar);
 
-		// Wrap the send button so the summary menu can open directly above it.
-		this.sendMenuWrap = toolbar.createDiv({ cls: "p-send-wrap" });
-		this.sendBtn = this.sendMenuWrap.createEl("button", {
-			cls: "pb pb-primary p-send",
-			text: t("sendBtn"),
-		});
+		// The right end of the input (ADR-261). Wrapped so the summary menu can open above it.
+		this.sendMenuWrap = inputArea.createDiv({ cls: "p-send-wrap" });
+		this.sendBtn = this.sendMenuWrap.createEl("button", { cls: "pb pb-primary is-edge p-send" });
+		paintSend(this.sendBtn, "send");
 		this.registerDomEvent(this.sendBtn, "click", () => {
 			// A long-press that opened the summary menu also fires a click — swallow it.
 			if (this.suppressNextSendClick) {
@@ -766,7 +749,7 @@ export class PythiaSidebarView extends ItemView {
 			},
 			{
 				label: t("menuOptimizePrompt"), icon: "sparkles", disabled: optimizeDisabled,
-				onSelect: () => { this.ensureInputExpanded(); void this.optimizationController.start(); },
+				onSelect: () => void this.optimizationController.start(),
 			},
 		];
 	}
@@ -827,21 +810,6 @@ export class PythiaSidebarView extends ItemView {
 	renderEmptyState(): void {
 		this.messagesEl.empty();
 		renderNoConversation(this.messagesEl);
-	}
-
-	private toggleInputArea(): void {
-		this.inputAreaCollapsed = !this.inputAreaCollapsed;
-		this.inputAreaEl.toggleClass("collapsed", this.inputAreaCollapsed);
-		setIcon(this.inputCollapseBtn, this.inputAreaCollapsed ? "arrow-up" : "arrow-down");
-		this.inputCollapseBtn.setAttribute(
-			"title",
-			this.inputAreaCollapsed ? t("expandInputTooltip") : t("minimizeInputTooltip")
-		);
-		this.referenceRow.updateVisibility();
-	}
-
-	private ensureInputExpanded(): void {
-		if (this.inputAreaCollapsed) this.toggleInputArea();
 	}
 
 	/** What renders into the message list hang under: the current rebuild's owner. */
@@ -1086,9 +1054,13 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	/** Scroll to a merge link's passage and open its inline summary anchor (ADR-130). */
-	revealMergeLink(mergeId: string): void { this.mergeController.revealMergeLink(mergeId); }
+	revealMergeLink(mergeId: string): void { this.uncoverChat(); this.mergeController.revealMergeLink(mergeId); }
+
+	/** Before anything acts on the chat: it may lie under the conversation settings (ADR-262). */
+	uncoverChat(): boolean { return this.headerController?.uncoverChat() ?? true; }
 
 	scrollToMessage(messageId: string): void {
+		this.uncoverChat();
 		// An answer's row, or a comparison tab brought on screen (ADR-225).
 		void findAnswerEl(this.messagesEl, messageId).then((row) => { if (row) scrollChatTo(this.messagesEl, row); });
 	}
@@ -1105,8 +1077,6 @@ export class PythiaSidebarView extends ItemView {
 			toggle.title = t("showLess");
 		}
 	}
-
-
 
 	/** Paint the input toolbar's per-conversation toggles — web search, vault
 	 *  context, and an armed template (ADR-177) — with one shared active state.
@@ -1429,10 +1399,8 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	private updateSendBtnLabel(): void {
-		// The token estimate now lives in a mono label left of Send (not the
-		// button label). The button reads just "Senden" / "Stopp".
-		this.sendBtn.setText(t("sendBtn"));
-		this.sendBtn.title = "";
+		// Disabled means the optimizer is running; it owns that flag.
+		paintSend(this.sendBtn, this.isStreaming ? "stop" : this.sendBtn.disabled ? "busy" : "send");
 		this.contextInspector.updateContextBar();
 	}
 
@@ -1445,13 +1413,10 @@ export class PythiaSidebarView extends ItemView {
 		if (streaming) {
 			this.exchangeActions.detach();
 			this.chatScroll.following = true;
-			this.sendBtn.setText(t("stopBtn"));
-			this.sendBtn.addClass("stop");
 		} else {
 			this.research.disarm();
-			this.updateSendBtnLabel();
-			this.sendBtn.removeClass("stop");
 		}
+		this.updateSendBtnLabel();
 		this.composer.disabled = streaming;
 	}
 }

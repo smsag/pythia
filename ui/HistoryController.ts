@@ -19,7 +19,7 @@ import {
 	searchTitles,
 	SEARCH_RESULT_LIMIT,
 } from "../services/conversationFinder";
-import { keyboardOverlap, readKeyboardHeight, watchViewport } from "./keyboardInset";
+import { padListAboveKeyboard } from "./keyboardInset";
 import { attachLongPress } from "./longPress";
 import { attachOutsideDismiss } from "./outsideDismiss";
 import { RelatedMode } from "./RelatedMode";
@@ -159,7 +159,7 @@ export class HistoryController {
 		const overlay = container.createDiv({ cls: "p-history" });
 
 		const close = () => {
-			// Forward reference, like `detachEscape` and `detachKeyboardInset` below:
+			// Forward reference, like `detachEscape` and `keyboardInset` below:
 			// close is defined early so the Escape binding and `historyCleanup` can
 			// be registered synchronously, and nothing invokes it before the
 			// constructors further down have run.
@@ -167,7 +167,7 @@ export class HistoryController {
 			stopMeaning(); // a late "by meaning" answer must not land after close
 			overlay.remove();
 			detachEscape();
-			detachKeyboardInset();
+			keyboardInset.detach();
 			this.historyCleanup = null;
 		};
 		// Escape is bound a tick late so the keypress that opened the panel — if
@@ -234,29 +234,7 @@ export class HistoryController {
 		let listScrolledAt = -Infinity;
 		listEl.addEventListener("scroll", () => { listScrolledAt = Date.now(); }, { passive: true });
 
-		// The soft keyboard OVERLAYS the webview rather than resizing it, so the
-		// overlay keeps its full height and its last rows sit underneath. Pad the
-		// scroll area by whatever is covered so every conversation can be reached.
-		//
-		// Uses the shared, unit-tested `keyboardOverlap` rather than the arithmetic
-		// this panel used to do itself. That copy had no MIN_KEYBOARD_INSET floor,
-		// so it treated Obsidian's own bottom chrome as a keyboard and padded the
-		// list at rest — which is the other half of why the last rows were hard to
-		// reach (ADR-152).
-		const applyKeyboardInset = (): void => {
-			if (!overlay.isConnected) return;
-			const vv = window.visualViewport;
-			if (!vv) return;
-			const covered = keyboardOverlap({
-				containerBottom: overlay.getBoundingClientRect().bottom,
-				layoutHeight: window.innerHeight,
-				visualHeight: vv.height,
-				visualOffsetTop: vv.offsetTop,
-				keyboardHeight: readKeyboardHeight(),
-			});
-			listEl.style.paddingBottom = covered > 0 ? `${covered + 8}px` : "";
-		};
-		const detachKeyboardInset = watchViewport(applyKeyboardInset);
+		const keyboardInset = padListAboveKeyboard(overlay, listEl);
 
 		// Searchable fields per conversation, built once and memoized for the life of
 		// the panel so each keystroke only re-scores — never re-concatenates the
@@ -573,7 +551,7 @@ export class HistoryController {
 			if (!Platform.isMobile) input.focus();
 			// The keyboard animates in; `visualViewport` fires resize when it lands,
 			// but measure once here too in case it is already up (re-open).
-			applyKeyboardInset();
+			keyboardInset.apply();
 		}, 0);
 	}
 

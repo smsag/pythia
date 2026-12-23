@@ -183,6 +183,26 @@ body,
   color: var(--btn-on-accent, var(--text-on-accent));
   -webkit-text-fill-color: var(--btn-on-accent, var(--text-on-accent));
 }
+/* Primary, at the edge — Send, as the right end of the input (ADR-261): a glyph,
+   no caption. The fills are opaque because the pocket around Obsidian's ✕ is a
+   second shape in the same colour, and two see-through layers would show. */
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge,
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge:hover {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  /* The fill says whether there is something to send, or a stop: never faded
+     (ADR-155), and Obsidian fades every button on a phone. */
+  transition: none;
+}
+:is(.pythia-view, .pythia-modal) .pb.is-edge svg { width: 20px; height: 20px; stroke-width: 2; }
+:is(.pythia-view, .pythia-modal) .pb.is-edge:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+/* Nothing typed yet: there, but not asking to be pressed. */
+:is(.pythia-view, .pythia-modal) .p-composer.is-empty ~ .p-send-wrap .pb.is-edge:not(.stop):not(:disabled) {
+  background: color-mix(in srgb, var(--btn-accent, var(--color-accent)) 15%, var(--background-primary));
+  color: var(--btn-accent, var(--color-accent));
+  -webkit-text-fill-color: var(--btn-accent, var(--color-accent));
+}
 /* Secondary — offered next to it. A toggle (model hint) fills while on. */
 :is(.pythia-view, .pythia-modal) .pb.pb-secondary,
 :is(.pythia-view, .pythia-modal) .pb.pb-secondary:hover {
@@ -206,6 +226,16 @@ body,
   color: var(--btn-error, var(--text-error));
   -webkit-text-fill-color: var(--btn-error, var(--text-error));
 }
+/* Send at the edge while it stops an answer: filled, because an outline has no
+   box to draw there. The glyph is the ground the theme reads its error colour on. */
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop,
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop:hover {
+  padding: 0;
+  background: var(--btn-error, var(--text-error));
+  color: var(--background-primary);
+  -webkit-text-fill-color: var(--background-primary);
+}
+:is(.pythia-view, .pythia-modal) .pb.is-edge.stop svg { width: 16px; height: 16px; fill: currentColor; }
 /* Link — inline text action. The negative margin gives a 24px target without
    growing the line it sits in. */
 :is(.pythia-view, .pythia-modal) .pb.pb-link,
@@ -228,6 +258,8 @@ body,
   background: transparent;
 }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-inline { margin-block: -4px; vertical-align: middle; }
+/* The way out of a surface that covers the panel: a thumb's target (ADR-262). */
+:is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav svg { width: 18px; height: 18px; stroke-width: 2; }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning,
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning:hover { color: var(--btn-warning, var(--color-orange)); -webkit-text-fill-color: var(--btn-warning, var(--color-orange)); }
 :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-stale { color: var(--btn-accent, var(--color-accent)); -webkit-text-fill-color: var(--btn-accent, var(--color-accent)); }
@@ -264,6 +296,15 @@ body,
   background: transparent;
 }
 :is(.pythia-view, .pythia-modal) .pb.pb-seg + .pb.pb-seg { border-left: 1px solid var(--background-modifier-border); }
+/* A group that may take two rows (effort, in a narrow sidebar). Every segment
+   draws its top and left line, and the outer ones lie under the group's frame. */
+:is(.pythia-view, .pythia-modal) .pb.pb-seg.is-wrap,
+:is(.pythia-view, .pythia-modal) .pb.pb-seg.is-wrap:hover {
+  flex: 1 1 auto;
+  margin: -1px 0 0 -1px;
+  border: solid var(--background-modifier-border);
+  border-width: 1px 0 0 1px;
+}
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.is-pinned,
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.is-pinned:hover,
 :is(.pythia-view, .pythia-modal) .pb.pb-seg.active,
@@ -323,6 +364,12 @@ body,
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning:hover:not(:disabled) {
     background: var(--background-modifier-hover);
   }
+  :is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn-error, var(--text-error)) 88%, var(--background-primary));
+  }
+  :is(.pythia-view, .pythia-modal) .p-composer.is-empty ~ .p-send-wrap .pb.is-edge:hover:not(.stop):not(:disabled) {
+    background: color-mix(in srgb, var(--btn-accent, var(--color-accent)) 25%, var(--background-primary));
+  }
   :is(.pythia-view, .pythia-modal) .pb.pb-quiet:hover:not(:disabled),
   :is(.pythia-view, .pythia-modal) .pb.pb-icon:hover:not(:disabled):not(.is-active):not(.is-float):not(.is-warning),
   :is(.pythia-view, .pythia-modal) .pb.pb-seg:hover:not(:disabled):not(.is-pinned):not(.active) {
@@ -352,20 +399,9 @@ body,
 @media (pointer: coarse) {
   :is(.pythia-view, .pythia-modal) .pb { min-height: 32px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-icon:not(.is-float) { width: 32px; height: 32px; }
+  :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-nav:not(.is-float) { width: 72px; height: 32px; }
   :is(.pythia-view, .pythia-modal) .pb.pb-link,
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-inline { margin-block: -8px; }
-}
-/* On a phone, Obsidian stretches every button in a modal's Setting control to
-   full width with 10px padding (`.is-phone .modal .setting-item-control
-   button…`, up to (0,4,1)). The effort segments live in one; at (0,5,1) this
-   out-ranks it without relying on load order (ADR-190). */
-.modal.pythia-modal .setting-item-control button.pb.pb {
-  width: auto;
-  margin: 0;
-  padding: 3px var(--s2, 8px);
-}
-@media (pointer: coarse) {
-  .modal.pythia-modal .setting-item-control button.pb.pb { min-height: 32px; }
 }
 /* `hidden` must hide. The UA's `[hidden] { display: none }` loses to ANY
    author `display`, so the base rule's inline-flex (and any layout rule) would show
@@ -2717,7 +2753,10 @@ body,
   display: flex;
   flex-direction: column;
   gap: var(--s3);
+  --p-send-w: 46px;
 }
+/* Room for Send, which stands at the right end of the whole area (ADR-261). */
+.p-input-area { padding-right: calc(var(--p-send-w) + var(--s2)); }
 
 /* The composer (D-52): a contenteditable, so an attached note can sit in the
    text as a chip. It keeps the textarea's metrics exactly — mono, 1.55 line
@@ -2813,6 +2852,7 @@ body.is-phone .workspace-drawer .p-input-area {
 .p-toolbar {
   display: flex;
   align-items: center;
+  gap: var(--s1);
 }
 
 .p-toolbar-left {
@@ -2867,27 +2907,46 @@ body.is-phone .workspace-drawer .p-input-area {
   50%      { color: var(--color-accent); }
 }
 
-/* Minimized input: hide everything that belongs to composing a message — the
-   textarea, Send, and the send-adjacent token estimate + max-tokens warning.
-   Only the toolbar icons (incl. the expand arrow) stay. */
-.p-input-area.collapsed .p-composer,
-.p-input-area.collapsed .p-send-wrap,
-.p-input-area.collapsed .p-send,
-.p-input-area.collapsed .p-send-hint {
-  display: none;
+/* ── Send: the right end of the input (ADR-261) ──
+   Full height and flush to the panel's edge. Look: .pb-primary.is-edge. */
+.p-send-wrap {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--p-send-w);
 }
+.pythia-view .p-send {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pythia-view .p-send.is-busy svg { animation: p-send-busy 1.2s linear infinite; }
+}
+@keyframes p-send-busy { to { transform: rotate(360deg); } }
 
-/* ── Max-tokens warning beside Send ── */
-.p-send-hint {
-  margin-right: var(--s2);
+/* On an iPhone with Obsidian's native interface, a round ✕ that closes the
+   keyboard floats over the panel's corner: 44px, 8px in from the right and 8px
+   above the keyboard. Obsidian tells a plugin nothing about it, so these are
+   measured numbers. Send makes a pocket around it with the same 8px all round,
+   the arrow stays above it, and the colour runs on behind the keyboard's rounded
+   corner. Not in the left drawer, whose edge is not the screen's. */
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send-wrap { bottom: -48px; }
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send { align-items: flex-end; padding-bottom: 111px; }
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 60px;
+  height: 110px;
+  background: inherit;
+  clip-path: path("M60 0H14V2.540A8 8 0 0 1 11.053 8.740A30 30 0 0 0 0 32V110H60Z");
 }
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-toolbar { margin-right: 10px; }
 
 /* ── Long-press Send menu (summary options, opens above the button) ── */
-.p-send-wrap {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
 
 .p-send-menu {
   position: absolute;
@@ -3137,7 +3196,7 @@ body.is-phone .workspace-drawer .p-input-area {
 /* ── Parameter readout (conversation settings) ──────────────────── */
 /* Permanent value beside the temperature slider — Obsidian's dynamic tooltip
    only appears mid-drag, and on touch it sits under the finger. */
-.pythia-modal .p-param-readout {
+.pythia-view .p-param-readout {
   margin-left: var(--s2);
   font-family: var(--font-monospace);
   font-size: var(--p-font-smaller);
@@ -3145,11 +3204,11 @@ body.is-phone .workspace-drawer .p-input-area {
   white-space: nowrap;
   flex-shrink: 0;
 }
-.pythia-modal .p-param-readout.is-error { color: var(--text-error, var(--color-red)); }
+.pythia-view .p-param-readout.is-error { color: var(--text-error, var(--color-red)); }
 /* Advice under the token field (ADR-162): the readout's voice — mono, muted —
    with the warning colour on the text and a one-tap fix beside it. Hidden
    (display:none) whenever `maxTokensAdvice` has nothing to say. */
-.pythia-modal .p-param-advice {
+.pythia-view .p-param-advice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3159,35 +3218,131 @@ body.is-phone .workspace-drawer .p-input-area {
   line-height: 1.4;
   color: var(--text-warning, var(--color-orange));
 }
-.pythia-modal .p-param-advice-text { flex: 1 1 220px; }
+.pythia-view .p-param-advice-text { flex: 1 1 220px; }
 
 /* Unsupported parameter: `Setting.setDisabled` only marks the row, so dim and
    seal the control area itself. */
-.pythia-modal .p-param-off {
+.pythia-view .p-param-off {
   opacity: 0.5;
   pointer-events: none;
 }
 /* Rejected input (max tokens): the field used to keep showing text that Save
    would not store. (0,2,1) clears Obsidian core's input border. */
-.pythia-modal input.p-field-invalid {
+.pythia-view input.p-field-invalid {
   border: 1px solid var(--text-error, var(--color-red));
 }
 
 /* ── Effort segmented control (F8) ──────────────────────────────── */
-/* Every rule is scoped to `.pythia-modal` on purpose. `all: unset` alone sits at
-   (0,1,0) and loses to Obsidian core's `button:not(.clickable-icon)` fill at
-   (0,1,1) — the same trap the `.pythia-view` reset documents at the top of this
-   file. Inside a modal there is no such reset, so the segments inherited core's
-   grey fill and the selected one was hard to tell from the rest. The extra class
-   puts the base at (0,2,0) and the selected state at (0,3,0). Selection is also
-   carried by weight, not colour alone. */
+/* The look is the `pb-seg` role; this is the group they sit in. */
 .p-effort-seg {
   display: inline-flex;
+  flex-wrap: wrap;
   max-width: 100%;
   border: 1px solid var(--background-modifier-border);
   border-radius: 4px;
   overflow: hidden;
 }
+
+/* ── Conversation settings, over the chat (ADR-262) ─────────────── */
+.p-conv-settings {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+}
+/* The whole top follows the finger; the browser must not scroll with it. */
+.p-conv-settings-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* the chevron; the title row takes the full width */
+  flex-shrink: 0;
+  padding: var(--s1) var(--s3) var(--s2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.p-conv-settings-title-row { display: flex; width: 100%; align-items: center; gap: var(--s2); }
+.p-conv-settings-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.p-conv-settings:focus { outline: none; } /* focused on open so Tab starts here; not a control */
+.p-conv-settings-close,
+.p-conv-settings-save { flex-shrink: 0; }
+/* The panel's edge while it slides over the chat; outside the view at rest. */
+.p-conv-settings::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--background-modifier-border);
+}
+.p-conv-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--s3) var(--s4); }
+/* Obsidian 1.16 floats its bar over the foot of a phone's sidebar and pads the
+   view for it. A surface at `inset: 0` covers that padding, so its scroll area,
+   or the sheet docked at its foot, repeats the reserve, with Obsidian's own numbers; the inline padding of an
+   open keyboard replaces it (`padListAboveKeyboard`). */
+body.has-native-chrome.is-phone:not(.is-android) .workspace-drawer :is(.p-conv-settings-body, .p-history-list, .p-sheet) {
+  padding-bottom: calc(var(--native-toolbar-clearance, 76px) + var(--s3));
+}
+body.has-native-chrome.is-phone.is-android .workspace-drawer.has-native-bottom-bar :is(.p-conv-settings-body, .p-history-list, .p-sheet) {
+  padding-bottom: calc(var(--safe-area-inset-bottom, 0px) + 88px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .p-conv-settings { transition: transform 0.18s ease-out; }
+  /* A class of its own: the slide up must not play again after a spring back. */
+  .p-conv-settings.is-entering { animation: p-conv-settings-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+  .p-conv-settings.is-dragging { transition: none; }
+}
+@keyframes p-conv-settings-in { from { transform: translateY(100%); } }
+/* Over the inline transform of a slide, from wherever the finger let go. */
+.p-conv-settings.is-leaving { transform: translateY(100%) !important; pointer-events: none; }
+/* One column at every width: the panel is as narrow on a desktop as on a phone. */
+.pythia-view .p-conv-settings-body .setting-item {
+  display: block;
+  margin: 0;
+  padding: var(--s3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.pythia-view .p-conv-settings-body .setting-item:not(:first-child) { border-top: 1px solid var(--background-modifier-border); }
+.pythia-view .p-conv-settings-body .setting-item-info { margin: 0; }
+.pythia-view .p-conv-settings-body .setting-item-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  width: 100%;
+  max-width: none;
+  margin-top: var(--s2);
+}
+.pythia-view .p-conv-settings-body .p-param-readout { margin-left: 0; }
+.pythia-view .p-conv-settings-body select,
+.pythia-view .p-conv-settings-body input[type="text"] { width: 100%; max-width: 100%; margin: 0; }
+/* The view's reset empties every input; these are form fields and want it back. */
+.pythia-view .p-conv-settings-body input[type="text"] {
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-modifier-form-field);
+}
+.pythia-view .p-conv-settings-body input[type="text"].p-field-invalid { border-color: var(--text-error, var(--color-red)); }
+.pythia-view .p-conv-settings-body input[type="text"]:focus-visible { border-color: var(--color-accent); }
+.pythia-view .p-conv-settings-body input[type="range"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  background-color: var(--slider-track-background, var(--background-modifier-border));
+}
+.pythia-view .p-conv-settings-body input[type="range"]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 
 .p-effort-seg.disabled { opacity: 0.5; pointer-events: none; }
 
@@ -3424,17 +3579,8 @@ body.is-desktop .pythia-conv-suggest-item:hover .pythia-conv-suggest-delete {
 .p-pricing-disclaimer { font-size: var(--p-font-small); line-height: 1.45; }
 
 /* ── Optimizer model suggestion beside Send (ADR-181) ──
-   Reads as a pill: accent border and text, mono caps rhythm. Accepted = accent
-   fill, which is STATE — no transition on it (ADR-155), and text on the fill
-   follows hard rule 6a. */
-.p-input-area.collapsed .p-model-hint {
-  display: none;
-}
-
-.pythia-view .p-model-hint {
-  margin-right: var(--s2);
-}
-
+   `.p-model-hint` needs no rule here: its look is .pb-secondary, and accepted is
+   that role's active fill. Only the cost dots are its own. */
 .pythia-view .p-model-hint-cost {
   opacity: 0.7;
   letter-spacing: -1px;

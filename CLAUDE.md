@@ -95,6 +95,8 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     noteLinks.ts              ← openNotePath (by exact path, never creates) · onNoteLinkClick (the chat's [[link]] handler) · fillNoteWriteChip / paintNoteWrites — the ✓ chip, live and persisted (ADR-218)
     bubbleToggle.ts           ← the show-more toggle under a long user message
     postCommitNaming.ts       ← after an answer commits: the conversation title and the chapter name, in the background
+    ConversationSettingsPanel.ts ← conversation settings over the chat (`.p-conv-settings`): chevron down · title · Save, never a dialog; Save re-reads the conversation, a switch closes it (ADR-262)
+    swipeDown.ts              ← attachSwipeDown: the ONE drag-to-dismiss (action sheet · conversation settings); a cancelled gesture springs back (ADR-262)
     ReferenceRowController.ts ← the pill strip above the composer, and the × that also clears a note's link from the composer
     accentContrast.ts         ← readable --p-on-accent for the current theme accent
     longPress.ts              ← shared 450 ms press-and-hold gesture (pure, unit-tested)
@@ -114,12 +116,13 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     tapActivate.ts            ← attachTap: the ONE way a control that closes its own surface is tapped — on touch it acts on `touchend` with preventDefault, so the tap never falls through onto what the surface uncovered (the panel → chat reload on iOS, ADR-258)
     keyActivate.ts            ← makeKeyActivatable: role, tabindex and Enter/Space for a control that is not a <button> (ADR-240)
     failureNotice.ts          ← noticeFailure: the Notice + describeErrorForLog for a failed async click handler (ADR-240)
-    keyboardInset.ts          ← soft-keyboard overlap rule: visualViewport and Obsidian's --keyboard-height, the larger wins (pure, unit-tested) — ADR-132/167
-    languageOptions.ts        ← the language dropdown's options, shared by the settings tab and the conversation modal (ADR-148)
+    keyboardInset.ts          ← soft-keyboard overlap rule: visualViewport and Obsidian's --keyboard-height, the larger wins (pure, unit-tested) — ADR-132/167; padListAboveKeyboard for the scroll area of a surface covering the panel (ADR-262)
+    languageOptions.ts        ← the language dropdown's options, shared by the settings tab and the conversation settings (ADR-148)
     glossarySettings.ts       ← glossary folder + migration controls for the settings tab (ADR-150)
     pricingSettings.ts        ← Show-cost toggle + the estimate-not-bill disclaimer naming models.dev; no price table (ADR-163)
     entitySelection.ts        ← pure: the selection rule shared by Define and Person (ADR-151)
     favoriteSelection.ts      ← pure: selectedAnswer — the ONE rule for which answer a selection can be favorited in; the toolbar's Favorite and the `favorite-selection` command both read it (ADR-235)
+    ownerWindow.ts            ← the window an element is really in: selectionIn · elementAt (nodeType, never `instanceof` across windows) · listenOnOwnerDocument, which follows the element when Obsidian moves it. The ONE way ui/ reads the DOM selection: since Obsidian 1.16 a phone's sidebar has its own document (ADR-260)
     markTap.ts                ← pure: which nested mark a tap opens — innermost wins (ADR-157)
     GlossaryController.ts     ← glossary term marks + inline definition anchor (ADR-136)
     termDiscussion.ts         ← saveTermDiscussion + TermDiscussionHost: a forked discussion written back into its term's note; the header owns the menu row, this owns the rule (ADR-208)
@@ -151,7 +154,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     chatScroll.ts             ← ChatScroll: the chat's follow state + toBottom + reveal; revealDelta. A card is revealed WHOLE once built — never `scrollTop = scrollHeight` on an empty card; forced only when the answer waits on it (ADR-215)
     accordion.ts              ← buildAccordion / setAccordionOpen: the ONE collapsible box (context inspector, summary cards) — a <button> header with aria-expanded, actions beside it (ADR-192)
     icons.ts                  ← SOURCE_ICONS + appendSourceIcon: one icon per source type, shared by the toolbar and every reference (ADR-193); VAULT_NOTE_ICON (`library`) for every vault note, and decorateNoteLinks, which draws it on a sent message's `[[links]]` (ADR-212); REGENERATE_ICON: the ONE glyph (`refresh-cw`) for every regenerate / rebuild control; tests/icons.test.ts fails on a literal reload glyph anywhere else (ADR-191)
-    toolbarIcons.ts           ← the attach/save inline SVGs of the input toolbar + paintToggle, the one on/off state of its toggles (research · vault · armed template)
+    toolbarIcons.ts           ← the attach/save inline SVGs of the input toolbar + paintToggle, the one on/off state of its toggles (research · vault · armed template); paintSend: the ONE place that draws Send's state (ADR-261)
     SendHintController.ts     ← the warning beside Send; reads maxTokensAdvice, announces once on mobile (ADR-162)
     TruncationController.ts   ← the card under a cut-off answer: Continue · Retry with raised limit · Compare (ADR-162)
     vaultContextSettings.ts   ← §5 Vault context: the *Search by meaning* status row (is Schreibstube there), the default toggle, folders to draw from, notes per answer (ADR-224)
@@ -174,6 +177,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     de.ts                     ← German i18n strings
     chart.{en,de}.ts          ← the chart card's strings; the PARSER's errors stay English on purpose (they go to the model and into bug reports)
     vaultContext.{en,de}.ts   ← the vault-context strings (settings section, status row, the needs-Schreibstube notice), spread into en and de (ADR-224)
+    conversationSettings.{en,de}.ts ← the conversation settings' strings (ADR-262)
     settings.{en,de}.ts       ← the settings tab's strings, section names and intros first in render order (ADR-209)
   docs/
     pythia-spec.md            ← product spec: problem, user stories, the UI vocabulary map (every surface → its class → its owner), and the deferred-decision register (D-1…)
@@ -411,7 +415,8 @@ Order left→right (ADR-165, revising ADR-098): search · name (grows) · [ctx c
 - **Instructions `.p-inst`** (ADR-165): one bordered mono group of three segments, each its own tap target. **Model** opens the model popover; **effort** and **language** open a choice picker (`ui/choicePicker.ts` — anchored popover on desktop, bottom sheet on mobile). What they show comes from `ui/instructionState.ts` only — never re-derive the resolution in the header
 - **A segment shows what the send uses, resolved** (`Hoch`, `DE`, `AUTO`), never a bare "Standard". **Accent tint (`.is-pinned`) = set for this conversation; plain = follows the plugin settings.** Every picker's first row returns to the default and stores `undefined` (principle 6); a test fails if it stores the value
 - `AUTO` = no language instruction (ADR-148's `auto`). `obsidian` shows the resolved locale code. A model without effort shows a dimmed `—` (`.is-off`) and tapping says so; a stored effort on such a model is kept, not tinted
-- Temperature and token limit stay out of the header (settings dialog; the token warning stays beside Send)
+- **Conversation settings are a surface of the panel, not a dialog** (ADR-262): `ui/ConversationSettingsPanel.ts`, `.p-conv-settings`. A dialog opens in Obsidian's main window, under Obsidian's own buttons. The chevron, and Escape pressed inside it, close without saving; Save writes only what was changed here; whatever acts on the chat behind it calls `uncoverChat()` first; **a slide never discards**: with unsaved changes the panel springs back and says so. **A surface at `inset: 0` covers the padding Obsidian reserves for its floating bar**, so its scroll area must repeat it (the rule beside `.p-conv-settings-body`; `tests/nativeBar.test.ts` fails on a new one without it)
+- Temperature and token limit stay out of the header (conversation settings; the token warning stays beside Send)
 - **Menu `⌄`** (`.p-hdr-menu`): rename · copy link · conversation settings · what Pythia sends (`InstructionsModal`, read-only, ADR-232). Rename and link no longer have header buttons
 - **Rename has two verbs on one row** (ADR-186): the row edits by hand; its trailing ↻ (`ActionSheetItem.trailing`) renames with AI **without opening the editor** — from the summary plus the last exchange (`retitleConversation`), never the first exchange. The editor `.p-rename-input` is the title made editable: same font, weight, line-height and padding as `.p-title`, no border/underline/fill — never let Obsidian's input chrome back in
 - **Regenerate is one glyph everywhere**: `REGENERATE_ICON` from `ui/icons.ts`, never a literal `refresh-cw`/`rotate-cw` (ADR-191). An outdated summary shows the same way wherever it sits: accent regenerate (`.is-stale`) plus `· outdated`
@@ -508,6 +513,8 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 ### Utility calls (`callUtility`) — ADR-158
 - **A provider response is a list of content blocks.** Collect every `type === "text"` block and join; **never read `content[0]`** and infer from it. With extended thinking the first block is `thinking`, and a server-side tool use can precede the answer — both returned `""` and looked like "the model said nothing"
 - `generateSummary`, `generateSummaryWithTitle` and `generateFavoritesSummary` are the only utility calls that run on the **conversation's** model rather than `fastModel`, so they are the ones that meet reasoning models and their leading thinking blocks
+- **OpenAI's fast model reasons**, so small budgets send it `reasoning_effort: "none"` (ADR-264); without that a 15-token title comes back empty
+- **A Mistral model that always reasons** (`alwaysReasons`) gets `UTILITY_MAX_TOKENS_REASONING` instead. `isThinkingModel` in `models/knownModels.ts` is the ONE rule for "reasoning is paid from max-tokens"
 - `callUtility` returns `""` for *both* "no text" and "it failed". **A caller must never treat `""` as a silent no-op** — say something, or the next bug of this kind is unreportable
 
 ### Conversation summaries (ADR-141)
@@ -601,7 +608,7 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 - `.p-switcher-clear` (✕) sits after the input and is **hidden until the field has content**. It prevents `mousedown` so it cannot steal focus from the input — on a phone that dismisses the keyboard mid-search
 - **Auto-focus the input on desktop only.** On mobile the soft keyboard overlays the webview, so focusing on open hides the last conversations behind it. `Platform.isMobile` gates it
 - **A row opens through `attachTap`, never a bare click** (ADR-258). The row closes the panel, and a click would let the rest of an iOS tap act on the chat it uncovered. That was NOT the iPhone freeze and reload ADR-258 was written for: that was a Vizardry canvas in sketch mode, which WebKit took 16–24 s to paint (ADR-258 addendum). A code block that another plugin renders in an answer is part of what Pythia draws.
-- Pad `.p-history-list` with `keyboardOverlap()` from `ui/keyboardInset.ts` — **never re-derive that arithmetic locally**. The copy that did dropped `MIN_KEYBOARD_INSET` and padded the list at rest (ADR-152)
+- Pad `.p-history-list` with `padListAboveKeyboard()` from `ui/keyboardInset.ts` — **never re-derive that arithmetic locally**. The copy that did dropped `MIN_KEYBOARD_INSET` and padded the list at rest (ADR-152)
 
 ### Model comparison (ADR-160)
 - Entry point is the **long-press on the last user bubble**: the bar reads `✕ Delete · ⇄ Compare · Cancel`. There is no other entry point and it only ever re-runs the **last** user turn — never the input draft
@@ -659,6 +666,7 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 ### Model suggestion (ADR-181)
 
 - **The model rates, Pythia picks.** The optimizer reply ends with `DIFFICULTY: light | standard | deep` (same call, no second request); `recommendModel` maps it to the cheapest adequate model of `settings.defaultProvider` by `MODEL_PROFILE` + `MODEL_PRICING`. **Never let a model name a model** — it does not know the catalog, the prices or the keys
+- **A model tuned for one field (`specialist`) is never suggested**, and one the user chose is never suggested away (ADR-264)
 - **Offered, never applied; one send, never written.** `.p-model-hint` beside Send; tap accepts, tap again withdraws. `layer(conv)` clones for the next send and `applyPendingTemplate` runs over it, so a template's model wins. Spent on a committed answer, like ADR-177. Never assign the suggestion to `conv.model`
 - **Cost as a tier, never dollars** (ADR-163) — the chip carries `tierDots`, not `≈ $`
 - **No suggestion** when a template pins the model, a PDF meets Mistral, the current model is adequate and not dearer, or a downgrade's cold send costs more than staying on the cached model (`sendCost`) — measured from the price table, not guessed
@@ -684,14 +692,16 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 
 ### Input area
 ```
-[ composer (contenteditable) 2→5 lines, then scrolls ]
-[ attach ][ save ] ______________ [ Senden ]
+[ composer (contenteditable) 2→5 lines, then scrolls ][  → ]
+[ attach ][ save ] _____________________ [ ⚠ hint ]   [    ]
 ```
 - **Enter writes a line break; Cmd/Ctrl+Enter sends** (ADR-175). The rule lives once, in `ui/composerKeys.ts` — never re-derive it in a keydown handler, and never let a send fire while `isComposing` is true. The placeholder names the shortcut on desktop only
 - **The composer is a `contenteditable`** (`ComposerField`, ADR-213): transparent, no border, `--font-monospace`, 12px, `pre-wrap`. **It reads as the text a textarea held** — `composerText`, where a chip is exactly its `[[Name]]`. Never read `el.textContent` or `innerText` for what is sent: both give the chip's label and lose the link
 - **Edit it through `ComposerField`, never the DOM directly** — `replaceRange` / `insertAt` go through `execCommand`, the only edits that enter the native undo stack, and undo is how a deleted chip's note comes back. No JS resize: `min-height`/`max-height` do it
 - Toolbar icons: inline SVG, `pb pb-icon` (24×24px)
-- Send: `pb pb-primary`; while streaming `.stop` renders destructive
+- **No minimize control** (ADR-263): the input is always shown whole
+- **Send is the right end of the input** (ADR-261): `pb pb-primary is-edge`, full height, flush to the edge, a glyph with an `aria-label` and **no caption**. Pale while the field is empty, error-filled with a square while streaming (`.stop`), a spinner while optimizing. Paint it only through `paintSend`; its fills are opaque and never fade
+- **The pocket around Obsidian's ✕ is measured** (44px, 8px from the right and above the keyboard): Obsidian reports nothing about it. It applies only on an iPhone with the native interface and the keyboard open, never in the left drawer. Never put a control in that corner
 - **Every button's fill and label are set at (0,3,0)+ by its role** (ADR-187/188/190). `tests/buttonRoles.test.ts` and `tests/obsidianCascade.test.ts` fail in the forbidden direction
 - **The send shortcut goes through the view's `Scope`** (`ComposerSend`, ADR-187), because Obsidian's keymap sees Cmd+Enter before the composer. Never move it back to a bare keydown handler alone
 

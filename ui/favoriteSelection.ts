@@ -1,3 +1,5 @@
+import { elementAt } from "./ownerWindow";
+
 /**
  * Which answer a selection can be favorited in (ADR-085).
  *
@@ -18,12 +20,9 @@ export function selectedAnswer(sel: Selection | null, messagesEl: HTMLElement): 
 	if (!sel || sel.rangeCount === 0 || !sel.toString().trim()) return null;
 	const range = sel.getRangeAt(0);
 	if (!messagesEl.contains(range.commonAncestorContainer)) return null;
-	const owner = (node: Node | null): Element | null => {
-		const el = node instanceof Element ? node : node?.parentElement;
-		return el?.closest(".p-msg-ai") ?? null;
-	};
+	const owner = (node: Node | null): HTMLElement | null => elementAt(node)?.closest<HTMLElement>(".p-msg-ai") ?? null;
 	const start = owner(sel.anchorNode);
-	if (!(start instanceof HTMLElement) || start !== owner(sel.focusNode)) return null;
+	if (!start || start !== owner(sel.focusNode)) return null;
 	const touchesChart = Array.from(start.querySelectorAll(".p-chart-body")).some((body) => range.intersectsNode(body));
 	return touchesChart ? null : start;
 }

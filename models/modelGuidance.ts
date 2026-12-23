@@ -10,14 +10,17 @@
 
 export const MODEL_GOOD_FOR: Record<string, { en: string; de: string }> = {
 	// ── Anthropic ────────────────────────────────────────────────────────────
+	"claude-opus-5-6":   { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
 	"claude-opus-5-5":   { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
 	"claude-opus-5":     { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
+	"claude-fable-5-2":  { en: "Demanding analysis, long multi-step tasks",            de: "Anspruchsvolle Analysen, lange mehrstufige Aufgaben" },
 	"claude-fable-5-1":  { en: "Demanding analysis, long multi-step tasks",            de: "Anspruchsvolle Analysen, lange mehrstufige Aufgaben" },
 	"claude-fable-5":    { en: "Stories, creative writing, brainstorming ideas",       de: "Geschichten, kreatives Schreiben, Ideen sammeln" },
 	"claude-mythos-5":   { en: "Complex tasks, in-depth analysis",                     de: "Komplexe Aufgaben, tiefe Analyse" },
 	"claude-opus-4-8":   { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
 	"claude-opus-4-7":   { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
 	"claude-opus-4-6":   { en: "Long chapters, in-depth comparisons, tricky problems", de: "Lange Kapitel, tiefe Vergleiche, knifflige Probleme" },
+	"claude-sonnet-5-6": { en: "Everyday questions, explaining topics, drafting text",  de: "Alltagsfragen, Themen erklären, Texte entwerfen" },
 	"claude-sonnet-5-5": { en: "Everyday questions, explaining topics, drafting text",  de: "Alltagsfragen, Themen erklären, Texte entwerfen" },
 	"claude-sonnet-5":   { en: "Everyday questions, explaining topics, drafting text",  de: "Alltagsfragen, Themen erklären, Texte entwerfen" },
 	"claude-sonnet-4-6": { en: "Everyday questions, explaining topics, drafting text",  de: "Alltagsfragen, Themen erklären, Texte entwerfen" },
@@ -25,6 +28,10 @@ export const MODEL_GOOD_FOR: Record<string, { en: string; de: string }> = {
 	"claude-haiku-4-5":  { en: "Quick facts, short rewrites, simple asks",              de: "Schnelle Fakten, kurze Umformulierungen, Einfaches" },
 
 	// ── OpenAI ───────────────────────────────────────────────────────────────
+	"gpt-6.3-astra": { en: "The hardest problems, long careful analysis",   de: "Die schwersten Probleme, lange sorgfältige Analyse" },
+	"gpt-6.3-astra-healthcare": { en: "Medical and clinical questions",      de: "Medizinische und klinische Fragen" },
+	"gpt-6.2-sol":   { en: "Complex work and code, at a mid price",         de: "Komplexe Aufgaben und Code, zum mittleren Preis" },
+	"gpt-6.1-terra": { en: "Everyday questions, clear and natural writing", de: "Alltagsfragen, klare und natürliche Texte" },
 	"gpt-6.1-sol":   { en: "Complex work and code, at a mid price",         de: "Komplexe Aufgaben und Code, zum mittleren Preis" },
 	"gpt-6-astra":   { en: "The hardest problems, long careful analysis",   de: "Die schwersten Probleme, lange sorgfältige Analyse" },
 	"gpt-6-sol":     { en: "Complex work and code, at a mid price",         de: "Komplexe Aufgaben und Code, zum mittleren Preis" },
@@ -46,6 +53,7 @@ export const MODEL_GOOD_FOR: Record<string, { en: string; de: string }> = {
 
 	// ── Mistral ──────────────────────────────────────────────────────────────
 	"mistral-large-latest":    { en: "Everyday questions, general tasks",   de: "Alltagsfragen, allgemeine Aufgaben" },
+	"mistral-large-4":         { en: "Everyday questions, general tasks",   de: "Alltagsfragen, allgemeine Aufgaben" },
 	"mistral-medium-latest":   { en: "Everyday questions, multilingual work", de: "Alltagsfragen, mehrsprachige Aufgaben" },
 	"mistral-small-latest":    { en: "Quick, simple tasks, low cost",       de: "Schnelle, einfache Aufgaben, günstig" },
 	"codestral-latest":        { en: "Writing and explaining code",         de: "Code schreiben und erklären" },
@@ -75,14 +83,17 @@ export interface ModelProfile { speed: Tier; depth: Tier; cost: Tier }
 
 export const MODEL_PROFILE: Record<string, ModelProfile> = {
 	// ── Anthropic ────────────────────────────────────────────────────────────
+	"claude-opus-5-6":   { speed: 1, depth: 3, cost: 3 },
 	"claude-opus-5-5":   { speed: 1, depth: 3, cost: 3 },
 	"claude-opus-5":     { speed: 1, depth: 3, cost: 3 },
+	"claude-fable-5-2":  { speed: 1, depth: 3, cost: 3 },
 	"claude-fable-5-1":  { speed: 1, depth: 3, cost: 3 },
 	"claude-fable-5":    { speed: 1, depth: 3, cost: 3 },
 	"claude-mythos-5":   { speed: 1, depth: 3, cost: 3 },
 	"claude-opus-4-8":   { speed: 1, depth: 3, cost: 3 },
 	"claude-opus-4-7":   { speed: 1, depth: 3, cost: 3 },
 	"claude-opus-4-6":   { speed: 1, depth: 3, cost: 3 },
+	"claude-sonnet-5-6": { speed: 2, depth: 2, cost: 2 },
 	"claude-sonnet-5-5": { speed: 2, depth: 2, cost: 2 },
 	"claude-sonnet-5":   { speed: 2, depth: 2, cost: 2 },
 	"claude-sonnet-4-6": { speed: 2, depth: 2, cost: 2 },
@@ -90,6 +101,10 @@ export const MODEL_PROFILE: Record<string, ModelProfile> = {
 	"claude-haiku-4-5":  { speed: 3, depth: 1, cost: 1 },
 
 	// ── OpenAI ───────────────────────────────────────────────────────────────
+	"gpt-6.3-astra": { speed: 1, depth: 3, cost: 3 },
+	"gpt-6.3-astra-healthcare": { speed: 1, depth: 3, cost: 3 },
+	"gpt-6.2-sol":   { speed: 2, depth: 3, cost: 2 },
+	"gpt-6.1-terra": { speed: 2, depth: 2, cost: 2 },
 	"gpt-6.1-sol":   { speed: 2, depth: 3, cost: 2 },
 	"gpt-6-astra":   { speed: 1, depth: 3, cost: 3 },
 	"gpt-6-sol":     { speed: 2, depth: 3, cost: 2 },
@@ -111,6 +126,7 @@ export const MODEL_PROFILE: Record<string, ModelProfile> = {
 
 	// ── Mistral ──────────────────────────────────────────────────────────────
 	"mistral-large-latest":    { speed: 2, depth: 2, cost: 2 },
+	"mistral-large-4":         { speed: 2, depth: 2, cost: 2 },
 	"mistral-medium-latest":   { speed: 2, depth: 2, cost: 2 },
 	"mistral-small-latest":    { speed: 3, depth: 1, cost: 1 },
 	"codestral-latest":        { speed: 3, depth: 2, cost: 1 },

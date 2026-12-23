@@ -1,6 +1,14 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
+*Last updated: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models), addenda to ADR-262 and ADR-264.*
+
+*Previously: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
+
+*Previously: 2026-12-23 — ADR-262 (conversation settings open inside the panel, and slide down to close).*
+
+*Previously: 2026-12-23 — ADR-261 (Send is the right end of the input).*
+*Previously, 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
+*Previously, 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
 
 *Previously, 2026-10-16 — ADR-258 addendum: the iPhone freeze was a Vizardry canvas in sketch mode, not the tap and not Schreibstube. `attachTap` stays on its own merits.*
 
@@ -864,7 +872,7 @@ Deliberately not done: threading `settings`/logging into `ToolHandler.execute` �
 
 ### ADR-037 — Temperature slider replaces text input; collapsible input area
 
-**Status:** Active
+**Status:** Active for the temperature slider; the collapsible input area is withdrawn by ADR-263
 
 **Context:** Two follow-up UX requests on the work from ADR-036. First, the temperature text field required typing a number and clicking Save, with a `Notice` on invalid input (`invalidTemperature`) — the user asked for a slider instead, defaulting to the effective value already in use elsewhere (`conversation.temperature ?? settings.temperature`). Second, there was no way to reclaim vertical space from the input area for the chat scroll area; three collapse patterns already existed in this codebase for other UI (the summary panel's class-toggle, long-message bubble collapse, navigator sections) but none for the input area itself.
 
@@ -890,7 +898,7 @@ For the input area, the user chose to mirror the summary panel's pattern exactly
 
 ### ADR-039 — Input-area minimize reworked: persistent toolbar, reference row folded in, expand-and-act icons
 
-**Status:** Active
+**Status:** Withdrawn by ADR-263
 
 **Context:** Last session's collapsible input area (ADR-037) had three gaps once the user tried it in practice. First, "minimize the whole input area" was meant to include the reference/attached-notes row (`.p-ref-row`, the context-note pills shown above the textarea) — but that row is a separate sibling element with its own independent visibility logic, and stayed visible even when the input area collapsed. Second, collapsing hid the entire toolbar behind a single generic expand button (`.p-input-collapsed-bar`), so none of the toolbar's actions (attach/save/sparkle/optimize/template) were reachable without expanding first — the user wanted all of them usable directly from the minimized state, with a click both expanding the input area and firing that icon's action in one step. Third, ADR-037 deliberately reused the same `arrow-down` glyph for both collapse and expand; the user now wants a directional pair instead.
 
@@ -5636,3 +5644,126 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **Decision:** `contracts/GLOSSARY.md` states what a reader may rely on: which notes are terms (`type: term`), where the term comes from (`term`, else the file name), and how the body splits into definition, contexts and discussion — `parseBody`'s rule, written down. `contracts/glossary-cases.json` holds the examples; `tests/glossaryContract.test.ts` runs them against `entryFromFrontmatter`, `parseBody` and `renderBody`, and Nimbus runs the same file against its reader. The cases include the rule's odd corners on purpose (a line after a quote is still definition; an indented `>` is no quote), because a second reader is where they would differ. The same files live in Nimbus (`Contracts/`), as Schreibstube and Nimbus already do for `RELATED.md`.
 
 **Consequence:** a change to the term note's body, `type` or `term` is a change in both repositories, with the cases and their `version`. Properties outside the contract (`aliases`, `theme`, translations, provenance) stay free to change. +12 tests.
+
+---
+
+## ADR-260 — The selection toolbar reads the window the panel is in
+
+**Status:** Active
+
+**Context.** Since Obsidian 1.16 (*Native interface*, on by default on a phone) a phone's sidebar lives in a web view of its own, with its own document. It shares the JS context, so Pythia's `document` and `window` kept working and kept naming the main window. The toolbar listened for `selectionchange` there and read `window.getSelection()`, which is empty while the reader selects text in the panel. It never appeared: no Favorite, Branch, Merge, Pin, Define or Person on an iPhone. Obsidian relays some events between the windows, but not this one. A desktop popout has the same shape.
+
+**Decision.** One path for every case, with no check for whether Native interface is on.
+- **`ui/ownerWindow.ts`** answers which window an element is in: `selectionIn(el)`, `elementAt(node)` (by `nodeType`, because `instanceof Element` is false across windows before 1.16) and `listenOnOwnerDocument`.
+- **The document is read when it is needed, never captured.** Obsidian moves the panel after it was built, and moves it back when the setting is switched off. The listener follows through `onWindowMigrated`, and is checked again on a touch in the chat. Each document gets one listener, owned by the view. An event from a window the panel has left is ignored.
+- `readEntitySelection` takes the selection instead of reading one.
+- The toolbar itself is unchanged: same place, same buttons, same order (user decision). iOS does not let a plugin add to its own selection menu.
+
+**Not done.** Other surfaces still name the main window: outside-press dismissal, the inline picker, drag-to-pan, the action sheet's keys and the keyboard inset (D-84).
+
+**Guards.** `tests/selectionWindow.test.ts`: the toolbar appears for a selection in the window the panel was moved to, also when only a touch announces it; the window it left is ignored; one listener per window; no file in `ui/` calls `window.getSelection()` or `document.getSelection()`. Also run in Chromium with the real controller moved into a second window and back: the old code stays hidden there, the new code shows the toolbar and Branch gets the passage. Not yet confirmed on an iPhone.
+
+---
+
+## ADR-261 — Send is the right end of the input
+
+**Status:** Active
+
+**Context.** Obsidian 1.16's native interface floats a round ✕ that closes the keyboard over the panel's bottom right corner. It sat on top of *Senden*. There is no API to hide or move it: the only official switch is *Native interface*, which turns all of it off. The code sends the ✕ to the iOS app as a button of the note toolbar, and removing it from that internal object would be a guess that could also take it away from notes.
+
+**Decision** (the user's sketch).
+- **One button on every device**: Send fills the right end of the input, from its top line to the bottom, flush with the panel's edge. A glyph, no caption; the label is its `aria-label`.
+- **Four states**: accent with an arrow; pale while the field is empty (long press still opens the menu); the error colour with a square while an answer runs; a spinner while the optimizer runs.
+- **A pocket around the ✕**, only where it is drawn: `has-native-chrome`, phone, not Android, keyboard open, not the left drawer. The arrow stays above it at any message length, and the colour continues behind the keyboard's rounded corner. Elsewhere the edge is straight and the arrow is centred.
+
+**Trade-offs.** The ✕'s place is measured (44px, 8px from the right, 8px above the keyboard), because Obsidian does not report it. If it moves, the pocket is off, and Send still works. Text lines are about 42px shorter.
+
+**How it is built.** `paintSend` in `ui/toolbarIcons.ts` is the one place that draws a state. `updateViewportInsets` sets `is-keyboard-open` with the padding it already computes. The look is `.pb-primary.is-edge` in the role block; the pocket is a pseudo-element with a fixed `clip-path`, so nothing is computed in script. Fills are opaque and never fade (ADR-155).
+
+**Guards.** `tests/sendEdge.test.ts`, plus the role and cascade tests. Rendered in Chromium with Obsidian 1.16's own app.css for phone, phone without the native interface, and desktop. Not yet confirmed on an iPhone.
+
+---
+
+## ADR-262 — Conversation settings open inside the panel
+
+**Status:** Active
+
+**Context.** On a phone Obsidian 1.16 opens a dialog in its main window and closes the sidebar for it. Its own sidebar button then stays on top, exactly on the dialog's ✕ (reported with a screenshot). Obsidian's code is meant to hide that button for a dialog; why it does not is open. Three ways out were drawn: wait for a fix, move our ✕ to the left, or draw the settings inside the panel with a back button at the left.
+
+**Decision** (user's choice: the back button). `ui/ConversationSettingsPanel.ts` draws the settings over the chat, like the conversation panel does.
+- **One path on every device.** The dialog is gone, also on a desktop.
+- **Top row: ‹ · title · Save**, always in view. ‹ and Escape leave without saving, as ✕ and *Cancel* did, so *Cancel* went. Save moved up from the end of a long form, which also keeps it out of the corner where Obsidian floats its keyboard ✕ (ADR-261).
+- **The sidebar stays open**, and the reader is back at the same place in the chat.
+
+**Details that matter.**
+- The panel can stay open while things change around it. Save reads the conversation again instead of writing to the object it was opened with, and a switch to another conversation closes it (principle 7).
+- Both buttons act on `attachTap` (ADR-258): they remove the surface they sit on.
+- A surface at `inset: 0` covers the padding Obsidian gives the view for its floating bar, so its scroll area repeats that reserve. The conversation list had the same fault, its last rows ending under the bar, and is fixed by the same rule.
+- `padListAboveKeyboard` moved out of `HistoryController` and serves both.
+
+**Trade-offs.** Settings take the panel's width, so on a desktop they are narrower than the dialog was. Unsaved changes are dropped without a question, as before.
+
+**Not done.** The other dialogs (D-85).
+
+**Guards.** `tests/conversationSettingsPanel.test.ts`; the role and cascade tests mount the controls inside the panel. Rendered in Chromium with Obsidian 1.16's app.css for phone (light, dark, scrolled) and desktop. Not yet confirmed on an iPhone.
+
+### Addendum (2026-12-23): it slides down to close, and ‹ is gone
+
+User's idea. The panel covers the chat, so it leaves the way it came: a **chevron pointing down**, centred at the top edge, closes it on a tap, and the whole top slides down under the finger. ‹ is removed. Save stays beside the title.
+
+- **A slide does not discard.** It is the one way out that happens by accident, so with unsaved changes the panel springs back and a Notice names both ways on: Save, or the chevron. The chevron and Escape still discard, as before.
+- **Only the top drags.** The rows below scroll, and a slider sits among them. A mouse does not drag; it has the chevron.
+- **One drag-to-dismiss**: `ui/swipeDown.ts`, taken out of `ActionSheet` and shared. It closes past 80px or on a flick (the sheet's comment promised a flick, its code had none). A gesture the system cancels springs back; the sheet used to close on it.
+- `data-ignore-swipe` on the top keeps Obsidian from reading the slide as its own gesture.
+- With reduced motion there is no animation and the panel closes at once.
+- The strings moved to `locales/conversationSettings.{en,de}.ts`; `de.ts` was at its size limit.
+
+Driven with real touch events in Chromium: short drag, long drag, start on the chevron, unsaved changes, tap, reduced motion. Not yet confirmed on an iPhone.
+
+### Addendum 2 (2026-12-23): the action sheet had the same fault
+
+Reported with a screenshot: Send's long-press menu docks at the very foot of the sidebar, so Obsidian's bar covered its last row. The same sheet serves the header's ⌄ menu and the effort and language pickers. It now takes the reserve the two panels take, and `padListAboveKeyboard` lifts it when it is opened while typing. `tests/nativeBar.test.ts` lists every surface at `inset: 0` with the element at its foot, and fails on a new one that has no reserve.
+
+### Addendum 3 (2026-12-23): it stays open while the reader works elsewhere
+
+From a review of PR #334. A dialog blocked everything around it; a panel does not, and four rules had been written as if it did.
+
+- **Escape counts only when pressed inside the panel** (`attachOutsideDismiss`, `escapeWithin`). Escape in a note discarded the draft, and the note never got the key.
+- **Save writes only the fields changed here**, provider and model as a pair. It wrote all seven, so a model changed on another device while the panel was open was set back everywhere.
+- **What acts on the chat uncovers it first** (`uncoverChat`): a jump to a message, a merge link, the cursor in the composer, a link to the conversation already shown. With a draft in it the panel stays and says so.
+- **Another provider starts on the default model set for it**, through `resolveDefaultModelForProvider`, as the description beside it says.
+
+The effort group wraps onto a second row in a narrow sidebar; its last level was cut off at 300px in German.
+
+---
+
+### ADR-263 — The input can no longer be minimized
+**Date:** 2026-12-23
+**Status:** accepted. Withdraws ADR-037 and ADR-039.
+
+**Context:** The arrow in the input toolbar hid the composer, the reference row and Send, leaving the icons. Obsidian 1.16 brings its own ✕ beside the keyboard on the phone, and the arrow took a sixth place in a toolbar that shares its row with the warning and the model suggestion.
+
+**Decision:** The arrow is removed on every device, with everything that existed for it: the `collapsed` class and its rules, the four "expand first" calls in the attach, save, template and optimize actions, `ReferenceRowDeps.isInputCollapsed`, and the two strings. The state was never stored, so there is nothing to migrate.
+
+**Consequences:** The two controls do not do the same thing. Obsidian's ✕ puts the keyboard away; it does not hide the input. On a desktop, and on a phone while reading, the input now always takes its two lines. Accepted by the user, who asked for the removal.
+
+---
+
+### ADR-264 — GPT-5.4 mini runs the OpenAI utility calls; specialist models are never suggested
+**Date:** 2026-12-23
+**Status:** accepted
+
+**Context:** GPT-4o mini, which ran every OpenAI title, chapter name and glossary lookup, is marked deprecated on models.dev. Eight more models the picker offered are deprecated there too, or no longer listed. OpenAI also ships variants tuned for clinical questions.
+
+**Decision:**
+- **`fastModel` for OpenAI is `gpt-5.4-mini`** (user decision). It is a reasoning model, and hidden reasoning is paid from the same budget as the text. Below `NO_REASONING_BELOW_TOKENS` (1024) it is therefore sent `reasoning_effort: "none"`; a title has 15 tokens. Only the fast model gets `none`: models that always reason answer it with a 400.
+- **Deprecated models are hidden, not deleted**: GPT-5.4 nano, GPT-4.1, GPT-4.1 mini, GPT-4o, GPT-4o mini, o3, o3 pro, Mistral Medium, Codestral. A conversation on one keeps its label and price. A test fails if a provider's fast model is hidden.
+- **`ModelInfo.specialist`** marks a model tuned for one field (GPT-6.3 Astra Healthcare). The picker offers it; the model suggestion neither proposes it nor suggests leaving it. Of the seven healthcare variants only the flagship's is carried.
+- **`mistral-large-4` is carried beside `mistral-large-latest`**, which is the same model today. It is the pinned name. Neither gets an effort control: they take low, medium and high, and Pythia's "low" sends `none`.
+
+**Consequences:** A utility call on OpenAI costs more ($0.75 / $4.50 against $0.15 / $0.60 per million tokens), which on calls this small is a fraction of a cent. GPT-6 Luna would be cheaper than both and also takes `none`; switching is one line. The request shape is tested; no call has been made against the live API.
+
+### Addendum (2026-12-23): from a review of PR #334
+
+- **`ModelInfo.alwaysReasons`**: Mistral Large, Mistral Large 4 and GLM-5.3 reason on every call; models.dev lists no `none` for them. They take a temperature, which `isMistralReasoning` rules out, and no effort from Pythia. The flag gives them the larger default budget, the low-limit warning and 4096 tokens for a summary. `isThinkingModel` moved to `models/knownModels.ts` and is the one rule. Taken from the catalog, not measured against Mistral's API.
+- **A hidden model is judged like any other.** The suggestion looked the current model up in the picker's list, so a conversation on a hidden one that was good enough was told to move, even to a dearer one.

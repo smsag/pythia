@@ -231,11 +231,15 @@ export function blockRemoteMedia(el: HTMLElement): void {
 	observed.add(el);
 	new MutationObserver((records) => {
 		for (const r of records) {
-			if (r.type === "attributes" && r.target instanceof HTMLElement) {
-				if (r.target.matches(MEDIA_SELECTOR) && !r.target.hidden) scan(r.target.parentElement ?? r.target);
+			if (r.type === "attributes") {
+				const target = r.target as HTMLElement;
+				if (target.matches(MEDIA_SELECTOR) && !target.hidden) scan(target.parentElement ?? target);
 				continue;
 			}
-			for (const n of Array.from(r.addedNodes)) if (n instanceof HTMLElement) scan(n.parentElement ?? n);
+			for (const n of Array.from(r.addedNodes)) {
+				// By nodeType: `instanceof` is false for a node of a popout's window.
+				if (n.nodeType === 1) scan(n.parentElement ?? (n as HTMLElement));
+			}
 		}
 	}).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: [...FETCHING_ATTRS] });
 }

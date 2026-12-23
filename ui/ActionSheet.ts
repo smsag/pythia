@@ -1,4 +1,6 @@
 import { setIcon } from "obsidian";
+import { attachSwipeDown } from "./swipeDown";
+import { padListAboveKeyboard } from "./keyboardInset";
 
 /** One selectable row in a bottom action sheet. */
 export interface ActionSheetItem {
@@ -130,14 +132,22 @@ export class ActionSheet {
 		scrim.addEventListener("pointerdown", onScrimDown);
 		document.addEventListener("keydown", onKey);
 
-		// Swipe-down-to-dismiss on the sheet.
-		const detachSwipe = this.attachSwipe(sheet);
+		// Not from an item, so a tap still registers cleanly: the handle area and
+		// the title are the drag zone.
+		const detachSwipe = attachSwipeDown(sheet, {
+			canStart: (e) => !(e.target as HTMLElement).closest(".p-sheet-item"),
+			onClose: () => this.close(),
+		});
+
+		// Opened while typing (Send's long press), the keyboard would cover it.
+		const keyboardInset = padListAboveKeyboard(scrim, sheet);
 
 		this.scrim = scrim;
 		this.cleanup = () => {
 			scrim.removeEventListener("pointerdown", onScrimDown);
 			document.removeEventListener("keydown", onKey);
 			detachSwipe();
+			keyboardInset.detach();
 			scrim.remove();
 		};
 	}
@@ -148,47 +158,5 @@ export class ActionSheet {
 		this.cleanup = null;
 		this.scrim = null;
 		done();
-	}
-
-	/** Vertical drag on the sheet: follow the finger, and dismiss past a
-	 *  threshold (or on a fast flick), otherwise snap back. Returns a detacher. */
-	private attachSwipe(sheet: HTMLElement): () => void {
-		let startY = 0;
-		let dy = 0;
-		let dragging = false;
-
-		const onDown = (e: PointerEvent) => {
-			// Ignore drags starting on an item so a tap still registers cleanly;
-			// the handle area and title are the drag zone.
-			if ((e.target as HTMLElement).closest(".p-sheet-item")) return;
-			dragging = true;
-			startY = e.clientY;
-			dy = 0;
-			sheet.addClass("is-dragging");
-		};
-		const onMove = (e: PointerEvent) => {
-			if (!dragging) return;
-			dy = Math.max(0, e.clientY - startY);
-			sheet.style.transform = `translateY(${dy}px)`;
-		};
-		const onUp = () => {
-			if (!dragging) return;
-			dragging = false;
-			sheet.removeClass("is-dragging");
-			sheet.style.transform = "";
-			if (dy > 80) this.close();
-		};
-
-		sheet.addEventListener("pointerdown", onDown);
-		sheet.addEventListener("pointermove", onMove);
-		sheet.addEventListener("pointerup", onUp);
-		sheet.addEventListener("pointercancel", onUp);
-
-		return () => {
-			sheet.removeEventListener("pointerdown", onDown);
-			sheet.removeEventListener("pointermove", onMove);
-			sheet.removeEventListener("pointerup", onUp);
-			sheet.removeEventListener("pointercancel", onUp);
-		};
 	}
 }

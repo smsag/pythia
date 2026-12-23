@@ -95,7 +95,7 @@ describe("resolveDefaultModelForProvider", () => {
 	});
 });
 
-import { parameterSupport, mistralReasoningEffort, MODEL_CATALOG } from "../models/knownModels";
+import { isThinkingModel, parameterSupport, mistralReasoningEffort, MODEL_CATALOG } from "../models/knownModels";
 import { EFFORT_LEVELS } from "../models/types";
 
 describe("parameterSupport (one rule for the settings tab and the conversation modal)", () => {
@@ -112,6 +112,30 @@ describe("parameterSupport (one rule for the settings tab and the conversation m
 		expect(parameterSupport("mistral", "mistral-large-latest")).toEqual({ temperature: true, effort: false });
 		expect(parameterSupport("mistral", "mistral-small-latest")).toEqual({ temperature: true, effort: true });
 		expect(parameterSupport("mistral", "mistral-medium-latest")).toEqual({ temperature: true, effort: true });
+	});
+});
+
+describe("isThinkingModel", () => {
+	it("knows the Mistral models that always reason, and leaves their temperature on", () => {
+		for (const id of ["mistral-large-latest", "mistral-large-4", "zai-glm-5-3"]) {
+			expect(isThinkingModel(id), id).toBe(true);
+			expect(parameterSupport("mistral", id), id).toEqual({ temperature: true, effort: false });
+		}
+		expect(isThinkingModel("mistral-small-latest")).toBe(false);
+	});
+});
+
+describe("the utility calls' models", () => {
+	// Titles, chapter names and glossary lookups run on these whatever the user
+	// picked. One that is hidden as deprecated takes all of them down with it.
+	it("every provider's fast model is still offered", async () => {
+		const [{ AnthropicService }, { OpenAIProvider }, { MistralService }] = await Promise.all([
+			import("../services/AnthropicService"), import("../services/OpenAIProvider"), import("../services/MistralService"),
+		]);
+		const args = [{} as never, {} as PythiaSettings, ""] as const;
+		expect(KNOWN_MODELS.anthropic).toContain(new AnthropicService(...args).fastModel);
+		expect(KNOWN_MODELS.openai).toContain(new OpenAIProvider(...args).fastModel);
+		expect(KNOWN_MODELS.mistral).toContain(new MistralService(...args).fastModel);
 	});
 });
 

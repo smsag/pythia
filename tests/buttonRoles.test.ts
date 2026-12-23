@@ -38,7 +38,7 @@ button:not(.clickable-icon)${HOVER} { background-color: ${CORE_HOVER}; color: ${
 `;
 const T = {
 	accent: "rgb(90, 80, 200)", onAccent: "rgb(255, 255, 255)", normal: "rgb(34, 34, 34)",
-	muted: "rgb(92, 92, 92)", faint: "rgb(171, 171, 171)", error: "rgb(200, 40, 40)", warning: "rgb(200, 110, 0)",
+	muted: "rgb(92, 92, 92)", faint: "rgb(171, 171, 171)", ground: "rgb(254, 254, 254)", error: "rgb(200, 40, 40)", warning: "rgb(200, 110, 0)",
 };
 
 function mount(cls: string, scope = "pythia-view"): HTMLButtonElement {
@@ -47,7 +47,7 @@ function mount(cls: string, scope = "pythia-view"): HTMLButtonElement {
 	const vars: Record<string, string> = {
 		"--color-accent": T.accent, "--p-on-accent": T.onAccent, "--text-normal": T.normal,
 		"--text-muted": T.muted, "--text-faint": T.faint, "--text-error": T.error, "--text-warning": T.warning,
-		"--color-orange": T.warning, "--background-modifier-hover": "rgb(236, 236, 236)",
+		"--color-orange": T.warning, "--background-primary": T.ground, "--background-modifier-hover": "rgb(236, 236, 236)",
 		"--background-modifier-border": "rgb(224, 224, 224)", "--background-secondary": "rgb(246, 246, 246)",
 		"--s1": "4px", "--s2": "8px", "--p-font-smaller": "11px",
 	};
@@ -66,9 +66,9 @@ const fill = (el: Element): string => getComputedStyle(el).backgroundColor;
 
 // [classes, expected label] — at rest and hovered the label must be the role's own.
 const CASES: [string, string, string][] = [
-	["primary", "pb pb-primary p-send", T.onAccent],
+	["primary", "pb pb-primary is-edge p-send", T.onAccent],
 	["primary (tool call)", "pb pb-primary pythia-tool-call-btn pythia-tool-call-btn--action", T.onAccent],
-	["Send while it reads Stop", "pb pb-primary p-send stop", T.error],
+	["Send while it stops", "pb pb-primary is-edge p-send stop", T.ground],
 	["secondary", "pb pb-secondary p-trunc-btn", T.accent],
 	["secondary, accepted", "pb pb-secondary p-model-hint is-accepted", T.onAccent],
 	["destructive", "pb pb-destructive p-del-confirm", T.error],
@@ -113,11 +113,11 @@ describe("button roles against Obsidian's button rules (ADR-188)", () => {
 		expect(fill(mount("pb pb-primary p-rewrite-btn"))).toBe(T.accent);
 		expect(fill(mount("pb pb-primary p-compare-keep"))).toBe(T.accent);
 	});
-	it("the settings modal gets the same roles", () => {
-		const seg = mount("pb pb-seg p-effort-seg-btn active", "pythia-modal");
+	it("the conversation settings get the same roles", () => {
+		const seg = mount("pb pb-seg p-effort-seg-btn active");
 		expect(label(seg)).toBe(T.accent);
 		expect(fill(seg)).not.toBe(CORE_FILL);
-		expect(label(mount("pb pb-secondary p-param-advice-btn", "pythia-modal"))).toBe(T.accent);
+		expect(label(mount("pb pb-secondary p-param-advice-btn"))).toBe(T.accent);
 	});
 });
 

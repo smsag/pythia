@@ -73,6 +73,16 @@ describe("OpenAIProvider — utility calls on a reasoning model", () => {
 		expect(chat).not.toHaveProperty("reasoning_effort");
 	});
 
+	it("gives the fast model no reasoning on a small budget: hidden reasoning would eat a 15-token title", async () => {
+		createMock.mockResolvedValue({ choices: [{ message: { content: "Title" }, finish_reason: "stop" }] });
+		const provider = new OpenAIProvider({} as never, makeSettings(), "key");
+		await provider.generateChapterName("x");
+		await provider.optimizePrompt("", "x", provider.fastModel);
+		const [title, large] = createMock.mock.calls.map((c) => c[0] as Record<string, unknown>);
+		expect(title).toMatchObject({ model: provider.fastModel, reasoning_effort: "none" });
+		expect(large.reasoning_effort).toBe("low");
+	});
+
 	it("logs when the budget ran out before any text, instead of returning \"\" silently", async () => {
 		createMock.mockResolvedValue({ choices: [{ message: { content: "" }, finish_reason: "length" }], usage: { completion_tokens_details: { reasoning_tokens: 20 } } });
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

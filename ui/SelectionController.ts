@@ -18,6 +18,7 @@ import {
 import { scrollChatTo } from "./chatScroll";
 import { findAnswerEl } from "./AnswerTabsController";
 import { selectedAnswer } from "./favoriteSelection";
+import { elementAt, listenOnOwnerDocument, selectionIn } from "./ownerWindow";
 
 type DomEventRegistrar = (
 	el: HTMLElement | Document | Window,
@@ -70,6 +71,11 @@ export class SelectionController {
 
 	constructor(private readonly d: SelectionDeps) {}
 
+	/** The selection of the window the chat is in — never the main window's (ADR-260). */
+	private selection(): Selection | null {
+		return selectionIn(this.d.getMessagesEl());
+	}
+
 	/** Build the selection toolbar into `container` and wire the selection listeners. */
 	mount(container: HTMLElement): void {
 		const messagesEl = this.d.getMessagesEl();
@@ -80,7 +86,7 @@ export class SelectionController {
 		let selTouchStartX = 0;
 		this.d.registerDomEvent(this.selectionToolbar, "touchstart", (e) => {
 			const ev = e as TouchEvent;
-			const sel = window.getSelection();
+			const sel = this.selection();
 			savedSelRange = (sel && sel.rangeCount > 0)
 				? sel.getRangeAt(0).cloneRange()
 				: null;
@@ -92,7 +98,7 @@ export class SelectionController {
 			if (Math.abs(ev.changedTouches[0].clientX - selTouchStartX) > 12) return;
 			ev.preventDefault();
 			if (savedSelRange) {
-				const sel = window.getSelection();
+				const sel = this.selection();
 				if (sel) { sel.removeAllRanges(); sel.addRange(savedSelRange); }
 				savedSelRange = null;
 			}
@@ -134,7 +140,7 @@ export class SelectionController {
 				this.handleSelectionChange();
 			}, 150);
 		};
-		this.d.registerDomEvent(document, "selectionchange", onSelectionChange);
+		listenOnOwnerDocument(messagesEl, "selectionchange", onSelectionChange, this.d.registerDomEvent);
 		this.d.registerDomEvent(messagesEl, "mouseup", () =>
 			setTimeout(() => this.handleSelectionChange(), 10)
 		);
@@ -175,7 +181,7 @@ export class SelectionController {
 	 * A fork-origin mark takes precedence over a favorite (the fork wins).
 	 */
 	private onMessageClick(e: MouseEvent): void {
-		const sel = window.getSelection();
+		const sel = this.selection();
 		// Only react to a plain tap — a drag leaves a non-collapsed selection.
 		// A fresh drag also invalidates any prior tapped-favorite context: e.g. the
 		// user taps a favorite (which selects its whole span and flips the toolbar
@@ -184,7 +190,7 @@ export class SelectionController {
 		// otherwise the button stays "Unfavorite" and would remove the tapped favorite
 		// instead of favoriting the fresh selection.
 		if (sel && sel.rangeCount > 0 && !sel.isCollapsed) { this.tappedFavId = null; return; }
-		const target = e.target instanceof Element ? e.target : null;
+		const target = elementAt(e.target);
 
 		// Innermost mark wins where they nest (ADR-157) — see ui/markTap.ts.
 		const tapped = resolveMarkTap(target);
@@ -219,7 +225,7 @@ export class SelectionController {
 	 */
 	private async onFavoriteSelection(): Promise<void> {
 		const conv = this.d.getConversation();
-		const sel = window.getSelection();
+		const sel = this.selection();
 		const text = sel?.toString().trim() ?? "";
 
 		// Tapped an existing highlight → remove exactly that one.
@@ -227,7 +233,7 @@ export class SelectionController {
 			const id = this.tappedFavId;
 			this.tappedFavId = null;
 			this.selectionToolbar.style.display = "none";
-			window.getSelection()?.removeAllRanges();
+			this.selection()?.removeAllRanges();
 			await this.removeFavorite(id);
 			return;
 		}
@@ -235,12 +241,8 @@ export class SelectionController {
 		if (!conv || !sel || sel.rangeCount === 0 || !text) return;
 
 		// Resolve the single owning message. Reject selections that span messages.
-		const startEl = sel.anchorNode instanceof Element
-			? sel.anchorNode
-			: sel.anchorNode?.parentElement;
-		const endEl = sel.focusNode instanceof Element
-			? sel.focusNode
-			: sel.focusNode?.parentElement;
+		const startEl = elementAt(sel.anchorNode);
+		const endEl = elementAt(sel.focusNode);
 		const startMsg = startEl?.closest("[data-msg-id]");
 		const endMsg = endEl?.closest("[data-msg-id]");
 		if (!startMsg || startMsg !== endMsg) {
@@ -255,7 +257,7 @@ export class SelectionController {
 		// button over a user bubble; guard here too so it's never possible.
 		if (startMsg.classList.contains("p-msg-user")) {
 			this.selectionToolbar.style.display = "none";
-			window.getSelection()?.removeAllRanges();
+			this.selection()?.removeAllRanges();
 			return;
 		}
 
@@ -279,7 +281,7 @@ export class SelectionController {
 		await this.d.plugin.conversationStore.save(conv);
 
 		this.selectionToolbar.style.display = "none";
-		window.getSelection()?.removeAllRanges();
+		this.selection()?.removeAllRanges();
 		// Repaint the whole message body so the new mark is applied cleanly.
 		this.repaintFavorites(body, messageId);
 	}
@@ -290,7 +292,7 @@ export class SelectionController {
 	 * highlight, which that selection then is and which the command removes.
 	 */
 	canFavoriteSelection(): boolean {
-		return selectedAnswer(window.getSelection(), this.d.getMessagesEl()) !== null;
+		return selectedAnswer(this.selection(), this.d.getMessagesEl()) !== null;
 	}
 
 	/** The toolbar's Favorite, for a keyboard shortcut: the same action, one implementation. */
@@ -367,7 +369,7 @@ export class SelectionController {
 	}
 
 	private handleSelectionChange(): void {
-		const sel = window.getSelection();
+		const sel = this.selection();
 		const text = sel?.toString().trim() ?? "";
 
 		if (!text || !sel || sel.rangeCount === 0) {
@@ -420,7 +422,7 @@ export class SelectionController {
 	}
 
 	private onCopySelection(): void {
-		const text = window.getSelection()?.toString() ?? "";
+		const text = this.selection()?.toString() ?? "";
 		if (!text) return;
 		navigator.clipboard.writeText(text).then(() => {
 			new Notice(t("copied"));
@@ -431,7 +433,7 @@ export class SelectionController {
 	}
 
 	private onInsertIntoNote(): void {
-		const text = window.getSelection()?.toString() ?? "";
+		const text = this.selection()?.toString() ?? "";
 		if (!text) return;
 		// The remembered view may belong to a leaf the user has since closed; its
 		// editor is detached and `replaceSelection` would throw or write nowhere.
@@ -455,7 +457,7 @@ export class SelectionController {
 		if (!conv) return;
 		const picked = this.readAssistantSelection();
 		if (!picked) return;
-		if (inAnswerTab(window.getSelection()?.anchorNode)) { this.dismiss(); new Notice(t("forkFromTabRefused")); return; }
+		if (inAnswerTab(this.selection()?.anchorNode)) { this.dismiss(); new Notice(t("forkFromTabRefused")); return; }
 		this.dismiss();
 		void this.d.plugin.cmdForkConversation(conv.id, picked.text, picked.messageId, picked.occurrenceIndex);
 	}
@@ -468,10 +470,9 @@ export class SelectionController {
 	 * toolbar dismissed, for a selection in a user bubble: these act on answers.
 	 */
 	private readAssistantSelection(): { text: string; messageId?: string; occurrenceIndex?: number } | null {
-		const sel = window.getSelection();
+		const sel = this.selection();
 		const text = (sel?.toString() ?? "").trim();
-		const anchor = sel?.anchorNode;
-		const msgEl = (anchor instanceof Element ? anchor : anchor?.parentElement)?.closest("[data-msg-id]");
+		const msgEl = elementAt(sel?.anchorNode)?.closest("[data-msg-id]");
 		if (msgEl?.classList.contains("p-msg-user")) { this.dismiss(); return null; }
 		let occurrenceIndex: number | undefined;
 		if (msgEl && sel && sel.rangeCount > 0) {
@@ -483,7 +484,7 @@ export class SelectionController {
 
 	private dismiss(): void {
 		this.selectionToolbar.style.display = "none";
-		window.getSelection()?.removeAllRanges();
+		this.selection()?.removeAllRanges();
 	}
 
 	/** Pin the passage (ADR-216). A streaming answer has no message id until it
@@ -520,9 +521,9 @@ export class SelectionController {
 	 * multi-part surnames ("van der Berg").
 	 */
 	private onEntityAction(kind: "term" | "person"): void {
-		const result = readEntitySelection(kind === "person" ? 6 : 5);
+		const result = readEntitySelection(this.selection(), kind === "person" ? 6 : 5);
 		this.selectionToolbar.style.display = "none";
-		window.getSelection()?.removeAllRanges();
+		this.selection()?.removeAllRanges();
 		if (!result.ok) {
 			if (result.reason === "too-long") new Notice(kind === "person" ? t("personNoName") : t("glossaryNoTerm"));
 			return;
@@ -534,7 +535,7 @@ export class SelectionController {
 
 	/** Insert into note, deferred: held until the user picks the place (ADR-246). */
 	private async onAddToAblage(): Promise<void> {
-		const text = window.getSelection()?.toString() ?? "";
+		const text = this.selection()?.toString() ?? "";
 		if (!text) return;
 		const conv = this.d.getConversation();
 		const entry = withConversationBacklink(text, conv, this.d.plugin.app.vault.getName());
@@ -544,7 +545,7 @@ export class SelectionController {
 	}
 
 	private async onSaveToInbox(): Promise<void> {
-		const text = window.getSelection()?.toString() ?? "";
+		const text = this.selection()?.toString() ?? "";
 		if (!text) return;
 		const inboxPath = this.d.plugin.settings.inboxNote || "Pythia/Inbox.md";
 		const entry = withConversationBacklink(text, this.d.getConversation(), this.d.plugin.app.vault.getName());
@@ -560,6 +561,5 @@ export class SelectionController {
 
 /** Whether `node` sits in a comparison tab rather than the kept answer (ADR-225). */
 function inAnswerTab(node: Node | null | undefined): boolean {
-	const el = node instanceof Element ? node : node?.parentElement;
-	return !!el?.closest(".p-answer-alt");
+	return !!elementAt(node)?.closest(".p-answer-alt");
 }

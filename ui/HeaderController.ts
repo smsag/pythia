@@ -7,11 +7,11 @@ import { resumeDeepLink } from "../utils";
 import { debugLog } from "../services/messageUtils";
 import { saveTermDiscussion, vaultTermDiscussionHost } from "./termDiscussion";
 import { describeErrorForLog } from "../services/redact";
-import { abbreviateModel, MODEL_CATALOG } from "../models/knownModels";
+import { abbreviateModel, isThinkingModel, MODEL_CATALOG } from "../models/knownModels";
 import type { ModelInfo } from "../models/knownModels";
 import { goodForModel, profileLine } from "../models/modelGuidance";
 import { DEFAULT_MAX_TOKENS_REASONING } from "../services/promptConstants";
-import { ConversationSettingsModal } from "../suggest/ConversationSettingsModal";
+import { ConversationSettingsPanel } from "./ConversationSettingsPanel";
 import { InstructionsModal } from "../suggest/InstructionsModal";
 import { attachOutsideDismiss } from "./outsideDismiss";
 import { ActionSheet } from "./ActionSheet";
@@ -71,8 +71,21 @@ export class HeaderController {
 	/** Close for the open effort/language picker or menu, if any. */
 	private pickerCleanup: (() => void) | null = null;
 	private sheet: ActionSheet | null = null;
+	private readonly settingsPanel: ConversationSettingsPanel;
 
-	constructor(private readonly d: HeaderDeps) {}
+	constructor(private readonly d: HeaderDeps) {
+		this.settingsPanel = new ConversationSettingsPanel({
+			getContainer: () => d.getContainer(),
+			getConversation: () => d.getConversation(),
+			getDefaults: () => d.plugin.settings,
+			save: async (conv) => {
+				await d.plugin.conversationStore.save(conv);
+				this.updateInstructions();
+				d.refreshContextInspector();
+			},
+			onClosed: () => this.menuBtn?.focus({ preventScroll: true }),
+		});
+	}
 
 	/** The context-budget percent chip (ContextInspectorController drives it). */
 	getChipEl(): HTMLButtonElement { return this.ctxChipEl; }
@@ -82,6 +95,7 @@ export class HeaderController {
 		this.modelPopoverCleanup?.();
 		this.pickerCleanup?.();
 		this.sheet?.close();
+		this.settingsPanel.close();
 	}
 
 	mount(container: HTMLElement): void {
@@ -175,8 +189,12 @@ export class HeaderController {
 		this.d.registerDomEvent(newConvBtn, "click", () => this.d.plugin.cmdNewConversation());
 	}
 
+	/** Bring the chat out from under the conversation settings; false when they hold unsaved changes. */
+	uncoverChat(): boolean { return this.settingsPanel.uncover(); }
+
 	renderHeader(): void {
 		const conv = this.d.getConversation();
+		this.settingsPanel.closeUnlessFor(conv?.id);
 		if (!conv) {
 			// Empty state: only search, the name, and "+" are shown (ADR-098).
 			this.convNameEl.setText(t("noConversation"));
@@ -436,7 +454,7 @@ export class HeaderController {
 				// Top line: name · reasoning tag · context window · active check.
 				const line = row.createDiv({ cls: "p-model-pop-line" });
 				line.createSpan({ cls: "p-model-pop-name", text: m.abbreviation });
-				if (m.isReasoning || m.isMistralReasoning) {
+				if (isThinkingModel(m.id)) {
 					line.createSpan({ cls: "p-model-pop-rtag", text: t("reasoningTag") });
 				}
 				line.createSpan({ cls: "p-model-pop-ctx", text: this.fmtWindow(m.contextWindow) });
@@ -450,7 +468,7 @@ export class HeaderController {
 				// say: it needs a bigger token budget (ADR-162).
 				const profile = profileLine(m.id, lang);
 				if (profile) row.createSpan({ cls: "p-model-pop-good p-model-pop-profile", text: profile });
-				if (m.isReasoning || m.isMistralReasoning) {
+				if (isThinkingModel(m.id)) {
 					row.createSpan({ cls: "p-model-pop-good", text: t("reasoningNeedsBudget", { recommended: String(DEFAULT_MAX_TOKENS_REASONING) }) });
 				}
 				row.createSpan({ cls: "p-model-pop-taphint", text: t("tapAgainToSelect") });
@@ -508,23 +526,7 @@ export class HeaderController {
 		this.d.refreshContextInspector();
 	}
 
-	openConversationSettings(): void {
-		const conv = this.d.getConversation();
-		if (!conv) return;
-		new ConversationSettingsModal(
-			this.d.plugin.app,
-			conv,
-			async (updated) => {
-				await this.d.plugin.conversationStore.save(updated);
-				this.updateInstructions();
-				this.d.refreshContextInspector();
-			},
-			this.d.plugin.settings.temperature,
-			this.d.plugin.settings.effort,
-			this.d.plugin.settings.maxTokens,
-			this.d.plugin.settings.outputLanguage
-		).open();
-	}
+	openConversationSettings(): void { this.settingsPanel.open(); }
 
 	private enterRenameMode(): void {
 		const conv = this.d.getConversation();

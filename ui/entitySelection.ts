@@ -1,3 +1,5 @@
+import { elementAt } from "./ownerWindow";
+
 /**
  * Reading a glossary-entity selection out of the DOM (ADR-151).
  *
@@ -24,11 +26,9 @@ export type EntitySelectionResult =
 	/** A real selection, but too long to be an entry — tell the user. */
 	| { ok: false; reason: "too-long" };
 
-export function readEntitySelection(maxWords: number): EntitySelectionResult {
-	const sel = window.getSelection();
+export function readEntitySelection(sel: Selection | null, maxWords: number): EntitySelectionResult {
 	const text = (sel?.toString() ?? "").trim();
-	const anchor = sel?.anchorNode;
-	const msgEl = (anchor instanceof Element ? anchor : anchor?.parentElement)?.closest("[data-msg-id]");
+	const msgEl = elementAt(sel?.anchorNode)?.closest("[data-msg-id]");
 	if (!msgEl || msgEl.classList.contains("p-msg-user")) return { ok: false, reason: "not-applicable" };
 
 	const words = text.split(/\s+/).filter(Boolean).length;

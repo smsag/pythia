@@ -1,6 +1,16 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-10-16 — **The iPhone freeze was a Vizardry canvas, not the tap (ADR-258 addendum).** It followed one conversation, a fork holding Vizardry blocks. In sketch mode, WebKit took 16–24 s to paint each one. Fixed in Vizardry. The tap and Schreibstube were wrong leads.*
+*Updated: 2026-12-23 — **Eight findings from a review of PR #334, all fixed.** Five in conversation settings (ADR-262 addendum 3), two in the model catalog (ADR-264 addendum), and one older: a remote image was held back, and a `[[link]]` opened, only when `instanceof` recognised the element, which before Obsidian 1.16 it does not in a popout window. `tests/noteOpenRule.test.ts` fails on a new `instanceof Element`.*
+
+*Previously, 2026-12-23 — **The price and catalog workflows had failed since 2026-11-30.** Five OpenAI models left models.dev; they are in `NO_UPSTREAM` now.*
+
+*Previously, 2026-12-23 — **The settings dialog's ✕ was under Obsidian's sidebar button (ADR-262).** Conversation settings are now drawn inside the panel and slide down to close. The conversation list's last rows and the action sheet's last item ended under Obsidian's bottom bar; same fix, now held by a test. Other dialogs are open (D-85).*
+
+*Previously, 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
+
+*Previously, 2026-12-23 — **The selection toolbar was gone on the iPhone (ADR-260).** Obsidian 1.16 puts the sidebar in a window of its own; the toolbar listened on the main one. Other surfaces with the same assumption are open (D-84).*
+
+*Previously, 2026-10-16 — **The iPhone freeze was a Vizardry canvas, not the tap (ADR-258 addendum).** It followed one conversation, a fork holding Vizardry blocks. In sketch mode, WebKit took 16–24 s to paint each one. Fixed in Vizardry. The tap and Schreibstube were wrong leads.*
 
 *Previously, 2026-10-16 — **The panel tap fell through onto the chat (ADR-258).** The reload on the iPhone came from the tap, not the search: a row now opens on the end of the touch and cancels the rest of it.*
 
@@ -2306,3 +2316,14 @@ An xhigh review of the first version. Twelve findings, all addressed in the same
 
 **Open.** The Vizardry fix has not been verified on the iPhone yet.
 
+---
+
+## Price and catalog workflows failing since 2026-11-30 (2026-12-23)
+
+**Symptom.** *Update list prices* and *Update model catalog* failed four Mondays in a row, and again when started by hand.
+
+**Cause.** models.dev stopped listing `gpt-4.1-nano`, `o3-pro`, `o3`, `o3-mini` and `o4-mini`. A catalog model with no upstream row stops the run by design, and it stops the update of every other model with it.
+
+**Fix.** The five are in `NO_UPSTREAM` (`scripts/modelsDev.mjs`): committed values kept, and the run says so, as for Magistral Small. Both scripts then ran locally; the new prices and Mistral Large's context window are in the same commit.
+
+**Closed since.** `o3` and `o3-pro` were still offered; they are hidden now (ADR-264). A model on `NO_UPSTREAM` is never reported as deprecated, so nothing would have raised it again.

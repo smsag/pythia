@@ -1,6 +1,6 @@
 # UI architecture and naming
 
-*Last updated: 2026-10-10 (the type scale is `--p-font-*`, and the tokens are declared on `body`)*
+*Last updated: 2026-12-23 (conversation settings are a surface of the panel, ADR-262; the selection strip follows the panel's window, ADR-260); previously 2026-10-10 (the type scale is `--p-font-*`, and the tokens are declared on `body`)*
 
 *Previously: 2026-10-04 (ADR-255: fork from favorites — the favorites card's fork button, the fork's favorites pill and `.pythia-fork-favorites` banner line, the ★ in the navigator's fork tree and its `.p-nav-action`).*
 
@@ -26,7 +26,7 @@ The UI is one Obsidian `ItemView`, `PythiaSidebarView` in `sidebar.ts`, built im
 |---|---|---|
 | `…Controller` (`ui/`) | Owns one surface of the view: builds it, repaints it, handles its events. Created once by the view | `HeaderController`, `HistoryController`, `SummaryController`, `ForkController`, `TruncationController`, `ComparisonController` |
 | `…Deps` / `…Host` | The interface a controller or module receives instead of the view: callbacks and getters, never `this` | `HeaderDeps`, `SelectionDeps`, `TermDiscussionHost`, `VaultWatcherHost` |
-| `…Modal` / `…Suggest` (`suggest/`) | Obsidian `Modal` or `SuggestModal` subclass. Every dialog lives here, never in `sidebar.ts` | `DeleteConversationModal`, `ConversationSettingsModal`, `ConversationCapModal`, `CommandHubModal`, `NoteSuggestModal`, `ModelSuggestModal` |
+| `…Modal` / `…Suggest` (`suggest/`) | Obsidian `Modal` or `SuggestModal` subclass. Every dialog lives here, never in `sidebar.ts` | `DeleteConversationModal`, `ConversationCapModal`, `CommandHubModal`, `NoteSuggestModal`, `ModelSuggestModal` |
 | `…Setting` / `…Settings` (`ui/`) | A settings control too involved for one `Setting` row | `conversationCapSetting`, `vaultContextSettings`, `glossarySettings`, `pricingSettings` |
 | `ui/settings/*.ts` | One section of the settings tab; `settings.ts` only orders them | `connections`, `conversationDefaults`, `answering`, `optimizer`, `notes`, `storage`, `links`, `troubleshooting` |
 | `…Painter` / `…Decorator` | Walks rendered markdown and marks or wraps parts of it | `HighlightPainter`, `citationPainter`, `CodeBlockDecorator`, `tableDecorator` |
@@ -80,11 +80,11 @@ The work is split three ways everywhere: **a pure module decides** (what a label
    ├─ .p-composer                        ComposerField — contenteditable; # opens the note picker (InlineSuggest)
    │  └─ .p-composer-chip                an attached note (# pick or dropped from the vault — noteDrop): library icon + name, reads as [[Name]]
    ├─ .p-ctx-bar                         attached-note token budget
+   ├─ .p-send-wrap > .p-send             the right end of the input: send · stop · busy (paintSend, ADR-261); long-press → .p-send-menu
    └─ .p-toolbar
       ├─ attach · save · globe · library  toolbarIcons; the globe is ResearchToggleController (on · no key · auto · off)
       ├─ .p-send-hint                    token-limit warning (SendHintController)
-      ├─ .p-model-hint                   optimizer's model suggestion (ModelSuggestionController)
-      └─ .p-send                         long-press → .p-send-menu
+      └─ .p-model-hint                   optimizer's model suggestion (ModelSuggestionController)
 ```
 
 Sizes and colours are not in the controllers: spacing is the 4px grid (`--s1`…`--s4`), type is `--p-font-smaller` / `--p-font-small` (all declared on `body`), every colour is an Obsidian variable, and chart colours come only from `ui/chart/palette.ts`. See `docs/design.md`.
@@ -92,13 +92,14 @@ Sizes and colours are not in the controllers: spacing is the 4px grid (`--s1`…
 ## 3. The other surfaces
 
 - **Conversation panel:** `.p-history`, `HistoryController`. Covers the whole view (`inset: 0`). Browse by date, search (titles via `services/conversationFinder.ts`, meaning via Schreibstube — ADR-223), **related mode** (`RelatedMode`, with the dismissible `historyChip`), and **pick mode** — the same panel opened by `view.pickConversation()` to choose a merge target. Never a modal for that.
+- **Conversation settings:** `.p-conv-settings`, `ConversationSettingsPanel`, opened by `HeaderController`. Covers the whole view like the conversation panel, never a dialog (ADR-262). Top row `.p-conv-settings-head`: `.p-conv-settings-close` (chevron down, closes without saving, as Escape inside the panel does) · title · `.p-conv-settings-save`. Sliding the top down closes it (`attachSwipeDown`, shared with the action sheet) unless something is unsaved. The rows scroll in `.p-conv-settings-body`.
 - **Pin strip:** `.p-pins`, `PinController`. One pin shown at a time — collapsed to one line (‹ n/m › · ↗), open for the content, copy and ✕. Pinned from the selection strip's *Pin* or a block's pin icon. Every jump in the chat lands below it (`scrollChatTo`).
 - **Navigator:** `.p-navigator`, `NavigatorController`. Forks · Merged · Starred · All prompts. Each chapter row carries `.p-nav-copy`, which copies a link to that chapter (ADR-249). In the fork tree a fork from favorites carries `.p-nav-fork-kind` (★); Starred ends in `.p-nav-action`, *Fork from favorites* (ADR-255).
-- **Selection strip:** `.pythia-sel-toolbar`, `SelectionController`. Appears for a selection in the chat: Copy · Insert into note · Save to inbox · Add to Ablage (ADR-246) · Star · Fork · Merge · Define · Person.
+- **Selection strip:** `.pythia-sel-toolbar`, `SelectionController`. Appears for a selection in the chat: Copy · Insert into note · Save to inbox · Add to Ablage (ADR-246) · Star · Fork · Merge · Define · Person. It follows the panel into the window it is in (`ui/ownerWindow.ts`, ADR-260).
 - **Send menu:** `.p-send-menu`, built in `sidebar.ts` (an `ActionSheet` on mobile). Summarize conversation · Summarize favorites · Optimize prompt (`OptimizationController`).
 - **Rewrite:** `RewriteController` + `editorSelectionEntries`. A passage selected in the **editor** is armed as a target; the answer becomes a proposal card with *Replace in note*.
 - **Modals:** `suggest/`.
-  - Dialogs: `DeleteConversationModal` (Archive · Delete · Cancel), `DeleteFileModal`, `ConversationSettingsModal`, `InstructionsModal` (*What Pythia sends*: template, instructions, custom instructions, history, the whole system prompt — read-only; header menu and the context box's system-prompt line), `ConversationCapModal` (history-limit confirm), `ResumeModeModal`, `CommandHubModal` (`Pythia: Commands…`), `InputModal`, `PromptInputModal`.
+  - Dialogs: `DeleteConversationModal` (Archive · Delete · Cancel), `DeleteFileModal`, `InstructionsModal` (*What Pythia sends*: template, instructions, custom instructions, history, the whole system prompt — read-only; header menu and the context box's system-prompt line), `ConversationCapModal` (history-limit confirm), `ResumeModeModal`, `CommandHubModal` (`Pythia: Commands…`), `InputModal`, `PromptInputModal`.
   - Pickers, mostly for command-palette entry points that can run with no view open: `ConversationSuggestModal`, `FavoritesSuggestModal`, `NoteSuggestModal`, `TemplateSuggestModal`, `FileSuggestModal`, `FolderSuggestModal`, `ModelSuggestModal` (the comparison's model choice), `RewritePresetModal` (a selection's "Rewrite with Pythia as…": presets, `rewrite_preset` templates, own instruction — ADR-247).
 - **Settings tab:** `settings.ts` orders eight sections — seven in `ui/settings/`, and **Vault context** in `ui/vaultContextSettings.ts`, which opens with a *Search by meaning* row saying whether Schreibstube can find notes (ADR-224) — each opened by `section()` with one sentence naming its remit. Only **New conversations** holds values a conversation can override.
 - **Note anchor:** a passage in a vault note linked to a conversation or a chapter — a Pythia resume link that points at a chapter, carries `anchor=1`, or is wrapped in `==` (`isNoteAnchor`, ADR-249, its addendum and ADR-253; Pythia itself writes no `==` any more). Painted with the fork's accent ink — `.p-note-anchor` in Reading view (`decorateAnchorLinks`, a Markdown post-processor), `.p-note-anchor-lp` in the editor (`noteAnchorEditorExtension`) — both in `ui/noteAnchorMarks.ts`, which also draws the **anchor card** (`.p-anchor-card`) in Obsidian's hover popover. The copy control above a user message is `.p-chapter-link` (`ui/chapterLink.ts`). The editor commands and menu entries — *Start a linked conversation from selection*, *Link selection to …*, *Update Pythia footnotes in this note* — are `ui/noteAnchorEntries.ts`.

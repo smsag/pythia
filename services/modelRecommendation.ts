@@ -1,5 +1,5 @@
 import type { Provider } from "../models/types";
-import { KNOWN_MODELS, getContextWindow } from "../models/knownModels";
+import { KNOWN_MODELS, getContextWindow, isSpecialistModel } from "../models/knownModels";
 import { MODEL_PROFILE } from "../models/modelGuidance";
 import { MODEL_PRICING } from "../models/modelPricing";
 
@@ -110,22 +110,26 @@ export function sendCost(model: string, historyTokens: number, cached: boolean):
 export function recommendModel(input: RecommendationInput): string | null {
 	if (input.templatePinsModel) return null;
 	if (input.hasPdf && input.provider === "mistral") return null;
+	// Chosen for its field, which a difficulty rating knows nothing about.
+	if (isSpecialistModel(input.currentModel)) return null;
 
 	const depth = requiredDepth(input);
+	const adequate = (id: string): boolean => {
+		const profile = MODEL_PROFILE[id];
+		// Room for the history plus a fifth again for prompt, notes and answer.
+		return profile !== undefined && profile.depth >= depth && getContextWindow(id) > input.historyTokens * 1.2;
+	};
 	const candidates = KNOWN_MODELS[input.provider]
-		.filter((id) => {
-			const profile = MODEL_PROFILE[id];
-			// Room for the history plus a fifth again for prompt, notes and answer.
-			return profile !== undefined && profile.depth >= depth && getContextWindow(id) > input.historyTokens * 1.2;
-		})
+		.filter((id) => !isSpecialistModel(id) && adequate(id))
 		// Stable sort: equal cost and price keep catalog order, which lists the
 		// newest model of a family first — Opus 5 before Opus 4.6 at one price.
 		.sort((a, b) => rank(a) - rank(b) || listPrice(a) - listPrice(b));
 
 	const pick = candidates[0];
 	if (!pick) return null;
-	// The current model is already good enough and no dearer: nothing to say.
-	if (input.provider === input.currentProvider && candidates.includes(input.currentModel)
+	// The current model is already good enough and no dearer: nothing to say. Asked
+	// of the model itself: one hidden from the picker is no candidate, and still fine.
+	if (input.provider === input.currentProvider && adequate(input.currentModel)
 		&& !(rank(pick) < rank(input.currentModel) || listPrice(pick) < listPrice(input.currentModel))) {
 		return null;
 	}

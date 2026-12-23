@@ -498,7 +498,7 @@ export default class PythiaPlugin extends Plugin {
 		if (!conv) return "no-conversation";
 		const view = await this.activateView();
 		await view.setActiveConversation(conv, true, "top");
-		if (!messageId) return "ok";
+		if (!messageId) { view.uncoverChat(); return "ok"; }
 		if (!chapterOf(conv, messageId)) return "no-message";
 		view.scrollToMessage(messageId);
 		return "ok";
