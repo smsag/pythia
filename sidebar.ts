@@ -1297,7 +1297,7 @@ export class PythiaSidebarView extends ItemView {
 				// `content` below, never `fullText`: a chart dropped from the stored
 				// message would flash and vanish (ADR-210).
 				// A turn that only wrote a note still says so, or its record is lost (ADR-218).
-				const content = commitAnswerCharts(fullText, this.toolCalls.takeChartBlocks()) || this.toolCalls.writesOnlyContent();
+				const content = this.toolCalls.checkNotes(commitAnswerCharts(fullText, this.toolCalls.takeChartBlocks())) || this.toolCalls.writesOnlyContent();
 				// Defense-in-depth: switching conversations mid-stream is blocked in the
 				// UI, but the view can still be torn down (onClose aborts) while this
 				// callback is in flight — don't touch messagesEl/chatScroll in that case.
@@ -1330,7 +1330,7 @@ export class PythiaSidebarView extends ItemView {
 					...(parsedSources.length ? { sources: parsedSources } : {}),
 					...(finish?.truncated ? { truncated: true as const } : {}),
 					...(cost ? { cost } : {}),
-					...this.toolCalls.takeNoteWrites(),
+					...this.toolCalls.takeNoteWrites(), ...this.toolCalls.noteRecord(),
 				};
 				this.rewrite.attach(conv, assistantMsg);
 				conv.messages.push(assistantMsg);
@@ -1384,7 +1384,7 @@ export class PythiaSidebarView extends ItemView {
 
 				this.setStreamingState(false);
 			},
-			onToolCall
+			onToolCall, this.toolCalls.notesSent
 		);
 		} catch (error) {
 			// The provider catches its own failures; this is for anything thrown

@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { estimateCost, formatCost } from "../models/modelPricing";
 import { formatClockTime } from "../services/messageUtils";
 import { parseCitations, resolveWebCitations } from "../services/citations";
+import { checkNoteCitations, citableNotes } from "../services/sentNotes";
 import { resolveAnswerCitations } from "../services/answerCitations";
 import { researchForSend, wantsWeb } from "../services/sendPolicy";
 import type { WebSource } from "../services/WebSearchService";
@@ -181,11 +182,19 @@ export class ComparisonController {
 				[...(prompt.attachedNotes ?? conv.contextNotes ?? [])],
 				(text) => { textNode.data += text; this.d.scrollToBottom(); },
 				(fullText, tokenUsage) => {
-					candidate.content = commitAnswerCharts(fullText, charts);
+					// Its note citations are held against its own notes, as in the send (ADR-265).
+					const exists = (p: string): boolean => this.d.plugin.app.vault.getAbstractFileByPath(p) !== null;
+					// Charts first: their places are counted in the text as it streamed.
+					const drawn = commitAnswerCharts(fullText, charts);
+					const { text, dropped } = candidate.sentNotes
+						? checkNoteCitations(drawn, citableNotes(conv, candidate.sentNotes, exists))
+						: { text: drawn, dropped: [] };
+					if (dropped.length > 0) new Notice(t("noteCitationsDropped", { count: dropped.length }));
+					candidate.content = text;
 					if (tokenUsage) candidate.tokenUsage = tokenUsage;
 					// The same resolver as the send, so a kept candidate keeps the
 					// pages it read, not only what it cited (ADR-226).
-					const web = resolveWebCitations(parseCitations(fullText), webSources).sources;
+					const web = resolveWebCitations(parseCitations(text), webSources).sources;
 					// Answer numbers name answers of this conversation, as in the send (ADR-250).
 					const { sources } = resolveAnswerCitations(web, conv.messages);
 					if (sources.length) candidate.sources = sources;
@@ -195,6 +204,7 @@ export class ComparisonController {
 					new Notice(t("compareFailed", { model: abbreviateModel(model.id), error: error.message }), 8000);
 				},
 				onToolCall,
+				(paths) => { candidate.sentNotes = paths; },
 			);
 		} catch (error) {
 			console.error("[Pythia] comparison run failed:", describeErrorForLog(error));

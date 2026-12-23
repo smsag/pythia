@@ -361,6 +361,7 @@ Everything consciously *not* done, with the reason and what would make it worth 
 | D-30 | **A discussion never revises the definition.** | ADR-208 | The most valuable thing a forked discussion could produce is a better definition — but that field is protected from model writes on purpose, and rewriting it automatically would need the proposal card this flow deliberately does without. Worth revisiting once the discussion section has been used enough to say whether the definitions beside it actually go stale. |
 | D-84 | **Other surfaces still assume the main window** — `ui/outsideDismiss.ts`, `ui/InlineSuggest.ts`, `ui/dragToPan.ts`, `ui/ActionSheet.ts` and `ui/keyboardInset.ts` name `document` or `window` directly. | ADR-260 | ADR-260 fixed the selection toolbar only. Worth doing as soon as one is seen to fail on a phone with Native interface on, such as a popover that a tap outside does not close. The keyboard inset needs care: the composer lift works today, and reading both windows could lift it twice. |
 | D-85 | **Pythia's other dialogs still open in Obsidian's main window** — *What Pythia sends*, the delete and archive dialogs, pickers. On a phone with Native interface on, Obsidian's sidebar button can cover their ✕. | ADR-262 | Only conversation settings was reported and moved. Tapping outside closes the others, and most have a Cancel. *What Pythia sends* has neither a Cancel nor much room outside it, so it is the first one to move if it gets in the way. |
+| D-86 | **Notes found for one answer are not kept for the next.** The model is told they existed, but cannot reread them. | ADR-265 | Keeping the notes the last answer cited would fix follow-ups for good; it needs a token limit and a rule for a change of topic (ADR-183 deferred it for the same reason). Worth doing if follow-ups often ask about a note that is no longer there. |
 | D-71 | **The Ablage holds one item, and inserting empties it** — no history, no list of recent items (user decision, ADR-246). | ADR-246 | A clipboard history was offered and declined as more than the gesture needs; revisit if users ask for the item before last, or to insert the same text twice. |
 
 ### Closed by a decision, kept here so it is not re-litigated
@@ -379,6 +380,7 @@ Everything consciously *not* done, with the reason and what would make it worth 
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | ADR-265: D-86 — notes found for one answer are not kept for the next. |
 | 2026-10-16 | ADR-257: D-83 — a question to Schreibstube already running is not cancelled, only dropped while it waits. |
 | 2026-10-04 | ADR-255 addendum 2: a passage fork of a fork from favorites inherits the snapshot (user decision), without the ★. |
 | 2026-10-04 | ADR-255: fork from favorites — the pill, the banner line and the card action in the UI map; `forkedFromFavorites` and `favoriteIds` in the data model; D-80…D-82. |

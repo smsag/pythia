@@ -510,6 +510,7 @@ const de: Strings = {
 	answerTabSwitched:     "{{model}} ist jetzt die Antwort in diesem Gespräch",
 	answerTabSwitchRefused: "Nur die letzte Antwort lässt sich wechseln — ein späterer Beitrag baut auf dieser auf",
 	webSearchKeyRejected: "Tavily hat den Schlüssel für die Websuche abgelehnt. Prüfe ihn unter Einstellungen → Pythia → Verbindungen.",
+	noteCitationsDropped: "[Pythia] {{count}} Quellenangabe(n) in dieser Antwort nannten eine Notiz, die das Modell nicht erhalten hatte, und wurden entfernt. Prüfe die Aussagen, neben denen sie standen.",
 	citationsDropped: "[Pythia] {{count}} Web-Zitat(e) in dieser Antwort passen zu keinem Suchergebnis dieser Antwort und zeigen keine Quelle. Prüfe die Zahlen, neben denen sie stehen.",
 	webSearchQuotaReached: "Dein Tavily-Konto hat sein Guthaben aufgebraucht, daher ist die Websuche gestoppt. Erhöhe das Limit auf tavily.com oder warte auf den nächsten Monat.",
 	favoriteGone: "Die markierte Stelle ist nicht mehr in diesem Gespräch",

@@ -185,6 +185,8 @@ export interface ComparisonCandidate {
 	 *  answer's Continue card and a rewrite proposal's target (ADR-225). */
 	truncated?: true;
 	rewriteTarget?: RewriteTarget;
+	/** The notes this run was given (ADR-265). */
+	sentNotes?: string[];
 }
 
 /** The pending comparison on a conversation's last exchange (ADR-160). */
@@ -243,6 +245,9 @@ export interface Message {
 	timestamp: string;        // ISO 8601
 	model?: string;           // model ID that generated this assistant message (for the turn label)
 	attachedNotes?: string[]; // notes attached to this specific message
+	/** Answers only: every note the request carried, attached or found by vault
+	 *  context (ADR-265). `[]` = none; absent = an answer from before the record. */
+	sentNotes?: string[];
 	tokenUsage?: TokenUsage;  // token counts for assistant messages
 	sources?: MessageSource[]; // parsed citation sources (assistant messages, from ⟦cite:…⟧ markers)
 	chapterName?: string;     // 3-5 word LLM-generated title for user messages

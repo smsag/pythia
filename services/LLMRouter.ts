@@ -69,7 +69,8 @@ export class LLMRouter {
 		onToken: (text: string) => void,
 		onComplete: (fullText: string, tokenUsage?: TokenUsage, finish?: StreamFinish) => void,
 		onError: (error: Error) => void,
-		onToolCall?: ToolCallHandler
+		onToolCall?: ToolCallHandler,
+		onNotesSent?: (paths: string[]) => void
 	): Promise<void> {
 		// Vault-RAG augmentation (ADR-116): fail-open — a retrieval error must never
 		// block the turn, so fall back to just the manually-attached notes.
@@ -100,7 +101,8 @@ export class LLMRouter {
 			onComplete,
 			onError,
 			onToolCall,
-			autoNotes
+			autoNotes,
+			onNotesSent
 		);
 	}
 

@@ -69,6 +69,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     webReadScope.ts           ← pure: WebReadScope — read_url reads ONLY a link the user gave or a result of this answer returned, exactly as written, ≤ 5 per answer; ≤ 5 searches per answer (admitSearch); ToolHandler fails closed without one (ADR-217 addendum/226)
     favoriteHighlights.ts     ← pure: highlightPassages · highlightMessageFavorites · favoritePassages — a favorite becomes `==…==` in every note Pythia writes, found by the text it RENDERS to and nested properly with the markup (ADR-239)
     answerCitations.ts        ← pure: Pythia numbers the answers (answerNumbers, labelledAnswer), resolves ⟦cite:answer:n⟧ (resolveAnswerCitations — a number naming nothing is dropped), answerResolver (the footnote target), isAnswerCited (ADR-250)
+    sentNotes.ts              ← pure: earlierNotes (what earlier answers were given), citableNotes, checkNoteCitations — the ONE check of a ⟦cite:note:…⟧ against what was sent (ADR-265)
     noteAnchors.ts            ← pure: a note anchor is any obsidian://pythia?…cmd=resume&id=…[&msg=…] link in a note — parseAnchorUrl, findAnchors (code masked), anchorLabel (one `pythia-` footnote label per target), selectionProblem, reconcileNoteAnchors (ADR-249)
     chapterSummary.ts         ← pure: chapterOf, chapterFingerprint, anchorStatus (ok · outdated · missing · unanswered · deleted), anchorSummary, the chapter-summary prompt (ADR-249)
     anchorFootnotes.ts        ← pure: footnoteText — the ONE footnote format; noteFootnoteEdits (only Pythia's `pythia-` parts of a note, as edits); withExportFootnotes + renumberFootnotes — the print copy (ADR-249)
@@ -584,6 +585,12 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 - **No fallback.** Without Schreibstube, vault context draws no notes and the related list is empty; the settings row and the toolbar notice say so. That is the designed state, not an error to paper over
 - **What Pythia still decides lives in `services/vaultContext.ts`**, pure and tested: the search text (`retrievalQuery`), the scope (folders to draw from; never the conversations or scratch folder) and the opt-out (`pythia: false`, explicit only, read fail-open). `VaultContextService` applies them to what Schreibstube found; a new rule about what may be sent goes there, not into the link
 - **An auto-retrieved note is not an attached one** (ADR-183). It gets `AUTO_NOTE_BUDGET_CHARS`, not the manual budget, and none of the attach-a-note warnings — the user cannot remove a path they never added
+
+### Notes sent, and note citations (ADR-265)
+
+- **Vault context changes its notes per turn, and the model is told so.** `<earlier_notes>` in the system prompt names the notes earlier answers had and this request lacks; without it the model calls its own correct citation invented. Never put that list under the answers in the history: the model copies a line it sees under every answer
+- **`Message.sentNotes` is what the request carried**, reported by the provider (`onNotesSent`), not what was attached or cited. Absent = unknown, and then nothing is checked; `[]` = none
+- **A note citation is checked once, on the text, before it is stored or written** (`checkNoteCitations`: send, comparison, note tools, Ablage), after charts are spliced in, whose offsets count the streamed text. Removed ones get a Notice, never silence
 
 ### Conversation search (ADR-168)
 

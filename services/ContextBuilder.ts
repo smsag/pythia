@@ -2,6 +2,7 @@ import { App, TFile } from "obsidian";
 import type { Conversation } from "../models/types";
 import { todayISO } from "../utils";
 import { estimateTokensFromText, arrayBufferToBase64, langDirective } from "./messageUtils";
+import { MAX_EARLIER_NOTES } from "./sentNotes";
 import { FULL_NOTE_MAX_CHARS, selectRelevantChunks, wantsFullNote } from "./noteChunking";
 import {
 	SYSTEM_PROMPT_TAG,
@@ -25,6 +26,8 @@ import {
 	NO_SOLICITATION_INSTRUCTION,
 	CUSTOM_INSTRUCTIONS_TAG,
 	UNTRUSTED_CONTENT_INSTRUCTION,
+	EARLIER_NOTES_TAG,
+	EARLIER_NOTES_INSTRUCTION,
 } from "./promptConstants";
 
 /** Pythia's own structural wrapper tags. If any of these appears verbatim inside
@@ -39,6 +42,7 @@ const CONTROL_TAGS = [
 	FORKED_EXCERPT_TAG,
 	FORKED_FAVORITES_TAG,
 	RECENT_CONTEXT_TAG,
+	EARLIER_NOTES_TAG,
 ];
 const CONTROL_TAG_RX = new RegExp(`</?\\s*(?:${CONTROL_TAGS.join("|")})\\b`, "gi");
 
@@ -77,6 +81,9 @@ export function buildSystemPrompt(
 	 *  the ADR-115 "treat as data" framing. */
 	opts: {
 		hasAttachedNotes?: boolean;
+		/** Notes earlier answers were given and this request does not carry,
+		 *  newest first (ADR-265). */
+		earlierNotes?: string[];
 		/** English language name the answer must be written in, already resolved
 		 *  from the conversation override / global setting (ADR-148). Empty or
 		 *  omitted = "auto", i.e. no language instruction at all. Resolved by the
@@ -190,6 +197,14 @@ export function buildSystemPrompt(
 
 	if (conversation.contextNotes.length > 0 || hasAttachedNotes) {
 		parts.push(GROUNDING_INSTRUCTION);
+	}
+
+	// Vault context picks its notes per turn, so the model may see its own
+	// citation of a note that is no longer here — and call it invented (ADR-265).
+	const earlier = (opts.earlierNotes ?? []).slice(0, MAX_EARLIER_NOTES);
+	if (earlier.length > 0) {
+		const list = earlier.map((p) => `- ${neutralizeControlTags(p)}`).join("\n");
+		parts.push(`${EARLIER_NOTES_INSTRUCTION}\n\n<${EARLIER_NOTES_TAG}>\n${list}\n</${EARLIER_NOTES_TAG}>`);
 	}
 
 	return parts.join("\n\n");

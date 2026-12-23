@@ -1,6 +1,8 @@
 # Pythia — Architecture
 
-*Last updated: 2026-12-23 — ADR-262: conversation settings moved from `suggest/ConversationSettingsModal.ts` to `ui/ConversationSettingsPanel.ts`, a surface over the chat owned by `HeaderController`; `ui/keyboardInset.ts` gains `padListAboveKeyboard`, shared with the conversation panel; new `ui/swipeDown.ts` (`attachSwipeDown`), the one drag-to-dismiss, shared by it and `ActionSheet`.*
+*Last updated: 2026-12-23 — ADR-265: new pure `services/sentNotes.ts`; `streamMessage` takes `onNotesSent`, and an answer keeps the notes its request carried (`Message.sentNotes`).*
+
+*Previously: 2026-12-23 — ADR-262: conversation settings moved from `suggest/ConversationSettingsModal.ts` to `ui/ConversationSettingsPanel.ts`, a surface over the chat owned by `HeaderController`; `ui/keyboardInset.ts` gains `padListAboveKeyboard`, shared with the conversation panel; new `ui/swipeDown.ts` (`attachSwipeDown`), the one drag-to-dismiss, shared by it and `ActionSheet`.*
 
 *Previously: 2026-12-23 — ADR-261: `ui/toolbarIcons.ts` gains `paintSend(btn, state)`, the one place that draws Send, Stop and the optimizer's spinner; `ui/keyboardInset.ts` sets `is-keyboard-open` on the pane.*
 
@@ -404,6 +406,7 @@ An Obsidian sidebar plugin providing a streaming LLM chat interface tightly inte
 | `services/tavilyArgs.ts` | 155 | Pure: the ONE validator for the web tools' arguments — `parseSearchArgs` (topic · time_range · domains, each rejection naming its field), `parseReadUrlArgs` (http(s) + `isPrivateHost` refusal), `describeSearchFilters` for the chip and the no-results message (ADR-217) |
 | `services/webReadScope.ts` | 113 | Pure: `WebReadScope` — which pages `read_url` may read in one answer (links from user messages, plus links a web result of this answer returned, matched exactly) and how many (`MAX_READS_PER_TURN` = 5). The exfiltration guard (ADR-217 addendum) Since ADR-226 it also caps searches at five per answer (`admitSearch`) |
 | `services/favoriteHighlights.ts` | 335 | Pure: a favorite (rendered text + occurrence) found in the Markdown source by projecting it onto what it renders to, and wrapped in `==…==` — whole when its markup balances, piece by piece when not; code spans and wikilinks atomic, fences untouched — for Save to note, the archive and the note tools (ADR-239) |
+| `services/sentNotes.ts` | 102 | Pure (ADR-265): `earlierNotes` (what earlier answers were given), `citableNotes` (what this answer may cite), `checkNoteCitations` (exact path written, invented citation removed) |
 | `services/answerCitations.ts` | 105 | Pure (ADR-250): Pythia numbers the answers (`answerNumbers`, `labelledAnswer`), resolves `⟦cite:answer:n⟧` to an answer id (`resolveAnswerCitations`, a number naming nothing is dropped), builds the footnote targets (`answerResolver` — by id or by number, linked or, for an archive, named only), and `isAnswerCited` for Retry and delete |
 | `services/noteAnchors.ts` | 218 | Pure (ADR-249): a note anchor is any `obsidian://pythia?…cmd=resume&id=…[&msg=…]` link — `parseAnchorUrl`, `findAnchors` (code masked by `maskCode`, the `==` wrapper and an attached `[^pythia-…]` reference recognised), `anchorLabel` (one `pythia-<fnv>` label per target), `anchorMarkup`, `selectionProblem` (inline, one line, no markup), `reconcileNoteAnchors` / `recordNoteAnchor` / `normalizeNoteAnchors` for `Conversation.noteAnchors` |
 | `services/chapterSummary.ts` | 135 | Pure (ADR-249): `chapterOf`, `chapterFingerprint` (question + kept answer), `anchorStatus` (ok · outdated · missing · unanswered · deleted), `anchorSummary` (what a footnote and the card say), `chapterSummaryPrompt`, `cleanChapterSummary`, `normalizeChapterSummary` |
@@ -631,6 +634,7 @@ User types + presses Enter (e.isComposing guard prevents IME false fires)
               — the found paths join the attached ones as autoNotes (tighter budget)
           → ContextBuilder.buildSystemPrompt()
               — appends a grounding instruction when contextNotes.length > 0
+              — names the notes earlier answers had and this request lacks (ADR-265)
               — the XML-ish tag names (`system_prompt`, `previous_conversation_summary`,
                 `attached_note` and its `path`/`excerpt` attributes) are defined once in
                 `services/promptConstants.ts` and reused by `ToolHandler.ts`'s tool-call
