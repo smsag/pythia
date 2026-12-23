@@ -76,9 +76,27 @@ export class SelectionController {
 		return selectionIn(this.d.getMessagesEl());
 	}
 
+	/**
+	 * While text is selected in the panel, a sideways drag adjusts the selection
+	 * and must not slide Obsidian's sidebar shut (ADR-260 addendum). Obsidian has
+	 * the same rule, but only for a selection inside the focused element, and an
+	 * answer never has focus. It reads the attribute as the touch bubbles up, so
+	 * this is decided in the capture phase of each touch, with no state to go stale.
+	 */
+	private holdSidebarSwipe(container: HTMLElement): void {
+		this.d.registerDomEvent(container, "touchstart", () => {
+			const sel = selectionIn(container);
+			const selecting = !!sel && sel.rangeCount > 0 && !sel.isCollapsed &&
+				(container.contains(sel.anchorNode) || container.contains(sel.focusNode));
+			if (selecting) container.dataset.ignoreSwipe = "true";
+			else delete container.dataset.ignoreSwipe;
+		}, { capture: true, passive: true });
+	}
+
 	/** Build the selection toolbar into `container` and wire the selection listeners. */
 	mount(container: HTMLElement): void {
 		const messagesEl = this.d.getMessagesEl();
+		this.holdSidebarSwipe(container);
 		this.selectionToolbar = container.createDiv({ cls: "pythia-sel-toolbar" });
 		this.selectionToolbar.style.display = "none";
 
