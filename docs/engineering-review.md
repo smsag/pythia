@@ -1,6 +1,8 @@
 # Engineering Review — Pythia
 
-*Updated: 2026-12-23 — **The selection toolbar was gone on the iPhone (ADR-260).** Obsidian 1.16 puts the sidebar in a window of its own; the toolbar listened on the main one. Other surfaces with the same assumption are open (D-84).*
+*Updated: 2026-12-23 — **Obsidian's ✕ covered Send on the iPhone (ADR-261).** Send is now the right end of the input and curves around it.*
+
+*Previously, 2026-12-23 — **The selection toolbar was gone on the iPhone (ADR-260).** Obsidian 1.16 puts the sidebar in a window of its own; the toolbar listened on the main one. Other surfaces with the same assumption are open (D-84).*
 
 *Previously, 2026-10-16 — **The iPhone freeze was a Vizardry canvas, not the tap (ADR-258 addendum).** It followed one conversation, a fork holding Vizardry blocks. In sketch mode, WebKit took 16–24 s to paint each one. Fixed in Vizardry. The tap and Schreibstube were wrong leads.*
 

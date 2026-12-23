@@ -154,11 +154,11 @@ The view is one `ItemView` (`PYTHIA_VIEW_TYPE = "pythia"`), built imperatively i
     │   ├── .p-composer-chip                        a note attached with # or dropped from the vault: library icon + name, reads as [[Name]] (ADR-213/214)
     │   └── .is-drop-target                         notes are being dragged over it (ADR-214)   ui/noteDrop.ts
     ├── .p-ctx-bar > .p-ctx-bar-fill                attached-note token budget
+    ├── .p-send-wrap > .p-send                      the right end of the input (ADR-261); long-press → .p-send-menu
     └── .p-toolbar
         ├── .p-toolbar-left > .p-tool-btn           attach · save · globe (web, `ResearchToggleController`: on · no key · auto · off) · library (vault context)
         ├── .p-send-hint                            token-limit warning   ui/SendHintController.ts
-        ├── .p-model-hint                           optimizer's model suggestion (one send)   ui/ModelSuggestionController.ts
-        └── .p-send-wrap > .p-send                  long-press → .p-send-menu
+        └── .p-model-hint                           optimizer's model suggestion (one send)   ui/ModelSuggestionController.ts
 ```
 
 ### Overlays and popovers

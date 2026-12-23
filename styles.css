@@ -183,6 +183,26 @@ body,
   color: var(--btn-on-accent, var(--text-on-accent));
   -webkit-text-fill-color: var(--btn-on-accent, var(--text-on-accent));
 }
+/* Primary, at the edge — Send, as the right end of the input (ADR-261): a glyph,
+   no caption. The fills are opaque because the pocket around Obsidian's ✕ is a
+   second shape in the same colour, and two see-through layers would show. */
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge,
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge:hover {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  /* The fill says whether there is something to send, or a stop: never faded
+     (ADR-155), and Obsidian fades every button on a phone. */
+  transition: none;
+}
+:is(.pythia-view, .pythia-modal) .pb.is-edge svg { width: 20px; height: 20px; stroke-width: 2; }
+:is(.pythia-view, .pythia-modal) .pb.is-edge:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+/* Nothing typed yet: there, but not asking to be pressed. */
+:is(.pythia-view, .pythia-modal) .p-composer.is-empty ~ .p-send-wrap .pb.is-edge:not(.stop):not(:disabled) {
+  background: color-mix(in srgb, var(--btn-accent, var(--color-accent)) 15%, var(--background-primary));
+  color: var(--btn-accent, var(--color-accent));
+  -webkit-text-fill-color: var(--btn-accent, var(--color-accent));
+}
 /* Secondary — offered next to it. A toggle (model hint) fills while on. */
 :is(.pythia-view, .pythia-modal) .pb.pb-secondary,
 :is(.pythia-view, .pythia-modal) .pb.pb-secondary:hover {
@@ -206,6 +226,16 @@ body,
   color: var(--btn-error, var(--text-error));
   -webkit-text-fill-color: var(--btn-error, var(--text-error));
 }
+/* Send at the edge while it stops an answer: filled, because an outline has no
+   box to draw there. The glyph is the ground the theme reads its error colour on. */
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop,
+:is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop:hover {
+  padding: 0;
+  background: var(--btn-error, var(--text-error));
+  color: var(--background-primary);
+  -webkit-text-fill-color: var(--background-primary);
+}
+:is(.pythia-view, .pythia-modal) .pb.is-edge.stop svg { width: 16px; height: 16px; fill: currentColor; }
 /* Link — inline text action. The negative margin gives a 24px target without
    growing the line it sits in. */
 :is(.pythia-view, .pythia-modal) .pb.pb-link,
@@ -322,6 +352,12 @@ body,
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-float:hover:not(:disabled),
   :is(.pythia-view, .pythia-modal) .pb.pb-icon.is-warning:hover:not(:disabled) {
     background: var(--background-modifier-hover);
+  }
+  :is(.pythia-view, .pythia-modal) .pb.pb-primary.is-edge.stop:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn-error, var(--text-error)) 88%, var(--background-primary));
+  }
+  :is(.pythia-view, .pythia-modal) .p-composer.is-empty ~ .p-send-wrap .pb.is-edge:hover:not(.stop):not(:disabled) {
+    background: color-mix(in srgb, var(--btn-accent, var(--color-accent)) 25%, var(--background-primary));
   }
   :is(.pythia-view, .pythia-modal) .pb.pb-quiet:hover:not(:disabled),
   :is(.pythia-view, .pythia-modal) .pb.pb-icon:hover:not(:disabled):not(.is-active):not(.is-float):not(.is-warning),
@@ -2717,7 +2753,10 @@ body,
   display: flex;
   flex-direction: column;
   gap: var(--s3);
+  --p-send-w: 46px;
 }
+/* Room for Send, which stands at the right end of the whole area (ADR-261). */
+.p-input-area:not(.collapsed) { padding-right: calc(var(--p-send-w) + var(--s2)); }
 
 /* The composer (D-52): a contenteditable, so an attached note can sit in the
    text as a chip. It keeps the textarea's metrics exactly — mono, 1.55 line
@@ -2813,6 +2852,7 @@ body.is-phone .workspace-drawer .p-input-area {
 .p-toolbar {
   display: flex;
   align-items: center;
+  gap: var(--s1);
 }
 
 .p-toolbar-left {
@@ -2877,17 +2917,46 @@ body.is-phone .workspace-drawer .p-input-area {
   display: none;
 }
 
-/* ── Max-tokens warning beside Send ── */
-.p-send-hint {
-  margin-right: var(--s2);
+/* ── Send: the right end of the input (ADR-261) ──
+   Full height and flush to the panel's edge. Look: .pb-primary.is-edge. */
+.p-send-wrap {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--p-send-w);
 }
+.pythia-view .p-send {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pythia-view .p-send.is-busy svg { animation: p-send-busy 1.2s linear infinite; }
+}
+@keyframes p-send-busy { to { transform: rotate(360deg); } }
+
+/* On an iPhone with Obsidian's native interface, a round ✕ that closes the
+   keyboard floats over the panel's corner: 44px, 8px in from the right and 8px
+   above the keyboard. Obsidian tells a plugin nothing about it, so these are
+   measured numbers. Send makes a pocket around it with the same 8px all round,
+   the arrow stays above it, and the colour runs on behind the keyboard's rounded
+   corner. Not in the left drawer, whose edge is not the screen's. */
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send-wrap { bottom: -48px; }
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send { align-items: flex-end; padding-bottom: 111px; }
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-send::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 60px;
+  height: 110px;
+  background: inherit;
+  clip-path: path("M60 0H14V2.540A8 8 0 0 1 11.053 8.740A30 30 0 0 0 0 32V110H60Z");
+}
+body.has-native-chrome.is-phone:not(.is-android) .pythia-view.is-keyboard-open:not(.workspace-drawer.mod-left *) .p-toolbar { margin-right: 10px; }
 
 /* ── Long-press Send menu (summary options, opens above the button) ── */
-.p-send-wrap {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
 
 .p-send-menu {
   position: absolute;
@@ -3429,10 +3498,6 @@ body.is-desktop .pythia-conv-suggest-item:hover .pythia-conv-suggest-delete {
    follows hard rule 6a. */
 .p-input-area.collapsed .p-model-hint {
   display: none;
-}
-
-.pythia-view .p-model-hint {
-  margin-right: var(--s2);
 }
 
 .pythia-view .p-model-hint-cost {

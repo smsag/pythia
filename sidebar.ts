@@ -41,7 +41,7 @@ import { ExchangeActionsController } from "./ui/ExchangeActionsController";
 import { ComparisonController } from "./ui/ComparisonController";
 import { findAnswerEl } from "./ui/AnswerTabsController";
 import { SendHintController } from "./ui/SendHintController";
-import { drawAttachIcon, drawSaveIcon, paintToggle } from "./ui/toolbarIcons";
+import { drawAttachIcon, drawSaveIcon, paintToggle, paintSend } from "./ui/toolbarIcons";
 import { ModelSuggestionController } from "./ui/ModelSuggestionController";
 import { costSnapshot } from "./models/modelPricing";
 import { commitAnswerCharts } from "./services/chartSpec";
@@ -710,12 +710,10 @@ export class PythiaSidebarView extends ItemView {
 		});
 		this.modelSuggestion.mount(toolbar);
 
-		// Wrap the send button so the summary menu can open directly above it.
-		this.sendMenuWrap = toolbar.createDiv({ cls: "p-send-wrap" });
-		this.sendBtn = this.sendMenuWrap.createEl("button", {
-			cls: "pb pb-primary p-send",
-			text: t("sendBtn"),
-		});
+		// The right end of the input (ADR-261). Wrapped so the summary menu can open above it.
+		this.sendMenuWrap = inputArea.createDiv({ cls: "p-send-wrap" });
+		this.sendBtn = this.sendMenuWrap.createEl("button", { cls: "pb pb-primary is-edge p-send" });
+		paintSend(this.sendBtn, "send");
 		this.registerDomEvent(this.sendBtn, "click", () => {
 			// A long-press that opened the summary menu also fires a click — swallow it.
 			if (this.suppressNextSendClick) {
@@ -1429,10 +1427,8 @@ export class PythiaSidebarView extends ItemView {
 	}
 
 	private updateSendBtnLabel(): void {
-		// The token estimate now lives in a mono label left of Send (not the
-		// button label). The button reads just "Senden" / "Stopp".
-		this.sendBtn.setText(t("sendBtn"));
-		this.sendBtn.title = "";
+		// Disabled means the optimizer is running; it owns that flag.
+		paintSend(this.sendBtn, this.isStreaming ? "stop" : this.sendBtn.disabled ? "busy" : "send");
 		this.contextInspector.updateContextBar();
 	}
 
@@ -1445,13 +1441,10 @@ export class PythiaSidebarView extends ItemView {
 		if (streaming) {
 			this.exchangeActions.detach();
 			this.chatScroll.following = true;
-			this.sendBtn.setText(t("stopBtn"));
-			this.sendBtn.addClass("stop");
 		} else {
 			this.research.disarm();
-			this.updateSendBtnLabel();
-			this.sendBtn.removeClass("stop");
 		}
+		this.updateSendBtnLabel();
 		this.composer.disabled = streaming;
 	}
 }

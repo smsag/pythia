@@ -80,11 +80,11 @@ The work is split three ways everywhere: **a pure module decides** (what a label
    ├─ .p-composer                        ComposerField — contenteditable; # opens the note picker (InlineSuggest)
    │  └─ .p-composer-chip                an attached note (# pick or dropped from the vault — noteDrop): library icon + name, reads as [[Name]]
    ├─ .p-ctx-bar                         attached-note token budget
+   ├─ .p-send-wrap > .p-send             the right end of the input: send · stop · busy (paintSend, ADR-261); long-press → .p-send-menu
    └─ .p-toolbar
       ├─ attach · save · globe · library  toolbarIcons; the globe is ResearchToggleController (on · no key · auto · off)
       ├─ .p-send-hint                    token-limit warning (SendHintController)
-      ├─ .p-model-hint                   optimizer's model suggestion (ModelSuggestionController)
-      └─ .p-send                         long-press → .p-send-menu
+      └─ .p-model-hint                   optimizer's model suggestion (ModelSuggestionController)
 ```
 
 Sizes and colours are not in the controllers: spacing is the 4px grid (`--s1`…`--s4`), type is `--p-font-smaller` / `--p-font-small` (all declared on `body`), every colour is an Obsidian variable, and chart colours come only from `ui/chart/palette.ts`. See `docs/design.md`.

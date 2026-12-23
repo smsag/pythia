@@ -152,7 +152,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     chatScroll.ts             ← ChatScroll: the chat's follow state + toBottom + reveal; revealDelta. A card is revealed WHOLE once built — never `scrollTop = scrollHeight` on an empty card; forced only when the answer waits on it (ADR-215)
     accordion.ts              ← buildAccordion / setAccordionOpen: the ONE collapsible box (context inspector, summary cards) — a <button> header with aria-expanded, actions beside it (ADR-192)
     icons.ts                  ← SOURCE_ICONS + appendSourceIcon: one icon per source type, shared by the toolbar and every reference (ADR-193); VAULT_NOTE_ICON (`library`) for every vault note, and decorateNoteLinks, which draws it on a sent message's `[[links]]` (ADR-212); REGENERATE_ICON: the ONE glyph (`refresh-cw`) for every regenerate / rebuild control; tests/icons.test.ts fails on a literal reload glyph anywhere else (ADR-191)
-    toolbarIcons.ts           ← the attach/save inline SVGs of the input toolbar + paintToggle, the one on/off state of its toggles (research · vault · armed template)
+    toolbarIcons.ts           ← the attach/save inline SVGs of the input toolbar + paintToggle, the one on/off state of its toggles (research · vault · armed template); paintSend: the ONE place that draws Send's state (ADR-261)
     SendHintController.ts     ← the warning beside Send; reads maxTokensAdvice, announces once on mobile (ADR-162)
     TruncationController.ts   ← the card under a cut-off answer: Continue · Retry with raised limit · Compare (ADR-162)
     vaultContextSettings.ts   ← §5 Vault context: the *Search by meaning* status row (is Schreibstube there), the default toggle, folders to draw from, notes per answer (ADR-224)
@@ -685,14 +685,15 @@ Web: 2 🌐 thetransmitter.org  3 🌐 sainsburywellcome.org     (🌐 = the `gl
 
 ### Input area
 ```
-[ composer (contenteditable) 2→5 lines, then scrolls ]
-[ attach ][ save ] ______________ [ Senden ]
+[ composer (contenteditable) 2→5 lines, then scrolls ][  → ]
+[ attach ][ save ] _____________________ [ ⚠ hint ]   [    ]
 ```
 - **Enter writes a line break; Cmd/Ctrl+Enter sends** (ADR-175). The rule lives once, in `ui/composerKeys.ts` — never re-derive it in a keydown handler, and never let a send fire while `isComposing` is true. The placeholder names the shortcut on desktop only
 - **The composer is a `contenteditable`** (`ComposerField`, ADR-213): transparent, no border, `--font-monospace`, 12px, `pre-wrap`. **It reads as the text a textarea held** — `composerText`, where a chip is exactly its `[[Name]]`. Never read `el.textContent` or `innerText` for what is sent: both give the chip's label and lose the link
 - **Edit it through `ComposerField`, never the DOM directly** — `replaceRange` / `insertAt` go through `execCommand`, the only edits that enter the native undo stack, and undo is how a deleted chip's note comes back. No JS resize: `min-height`/`max-height` do it
 - Toolbar icons: inline SVG, `pb pb-icon` (24×24px)
-- Send: `pb pb-primary`; while streaming `.stop` renders destructive
+- **Send is the right end of the input** (ADR-261): `pb pb-primary is-edge`, full height, flush to the edge, a glyph with an `aria-label` and **no caption**. Pale while the field is empty, error-filled with a square while streaming (`.stop`), a spinner while optimizing. Paint it only through `paintSend`; its fills are opaque and never fade
+- **The pocket around Obsidian's ✕ is measured** (44px, 8px from the right and above the keyboard): Obsidian reports nothing about it. It applies only on an iPhone with the native interface and the keyboard open, never in the left drawer. Never put a control in that corner
 - **Every button's fill and label are set at (0,3,0)+ by its role** (ADR-187/188/190). `tests/buttonRoles.test.ts` and `tests/obsidianCascade.test.ts` fail in the forbidden direction
 - **The send shortcut goes through the view's `Scope`** (`ComposerSend`, ADR-187), because Obsidian's keymap sees Cmd+Enter before the composer. Never move it back to a bare keydown handler alone
 

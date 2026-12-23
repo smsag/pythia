@@ -84,13 +84,9 @@ export class OptimizationController {
 		this.active = busy;
 		this.d.inputEl.disabled = busy;
 		this.d.sendBtn.disabled = busy;
-		if (busy) {
-			// Inline progress cue: the Send button doubles as the optimizing indicator
-			// (mirrors how it shows "Stopp" while streaming).
-			this.d.sendBtn.setText(t("optimizingIndicator"));
-		} else {
-			this.d.updateSendBtnLabel();
-		}
+		// Inline progress cue: Send doubles as the optimizing indicator, the way it
+		// doubles as Stop while streaming. The view paints it from `disabled`.
+		this.d.updateSendBtnLabel();
 	}
 
 	/**

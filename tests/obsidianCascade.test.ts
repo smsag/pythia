@@ -52,7 +52,7 @@ const VIEW = ["workspace-leaf-content", "view-content pythia-view"];
 const PHONE_MODAL = ["modal-container", "modal pythia-modal", "modal-content", "setting-item", "setting-item-control", "p-effort-seg"];
 
 const BUTTONS = [
-	"pb pb-primary p-send", "pb pb-primary p-send stop", "pb pb-secondary p-trunc-btn", "pb pb-secondary p-model-hint is-accepted",
+	"pb pb-primary is-edge p-send", "pb pb-primary is-edge p-send stop", "pb pb-secondary p-trunc-btn", "pb pb-secondary p-model-hint is-accepted",
 	"pb pb-quiet p-del-cancel", "pb pb-destructive p-del-confirm", "pb pb-link p-fork-anchor-open", "pb pb-icon p-hdr-btn",
 	"pb pb-icon p-tool-btn is-active", "pb pb-icon is-inline p-wikilink-x", "pb pb-icon is-float p-index-trigger",
 	"pb pb-seg p-inst-seg", "pb pb-seg p-inst-seg is-pinned", "pb pb-tab p-compare-tab is-active", "pb pb-chip-warn p-ctx-chip",
@@ -88,7 +88,7 @@ describe("Obsidian's button rules never reach a Pythia button (ADR-190)", () => 
 	});
 
 	it("a disabled Send is not dimmed by core's button[disabled] (ADR-187)", () => {
-		const host = mount("is-desktop", VIEW, `<button class="pb pb-primary p-send" disabled>Optimizing…</button>`);
+		const host = mount("is-desktop", VIEW, `<button class="pb pb-primary is-edge p-send" disabled></button>`);
 		expect(getComputedStyle(host.querySelector("button")!).opacity).toBe("1");
 	});
 });

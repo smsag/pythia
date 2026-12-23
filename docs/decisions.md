@@ -1,6 +1,7 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
+*Last updated: 2026-12-23 — ADR-261 (Send is the right end of the input).*
+*Previously, 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
 *Previously, 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
 
 *Previously, 2026-10-16 — ADR-258 addendum: the iPhone freeze was a Vizardry canvas in sketch mode, not the tap and not Schreibstube. `attachTap` stays on its own merits.*
@@ -5655,3 +5656,22 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **Not done.** Other surfaces still name the main window: outside-press dismissal, the inline picker, drag-to-pan, the action sheet's keys and the keyboard inset (D-84).
 
 **Guards.** `tests/selectionWindow.test.ts`: the toolbar appears for a selection in the window the panel was moved to, also when only a touch announces it; the window it left is ignored; one listener per window; no file in `ui/` calls `window.getSelection()` or `document.getSelection()`. Also run in Chromium with the real controller moved into a second window and back: the old code stays hidden there, the new code shows the toolbar and Branch gets the passage. Not yet confirmed on an iPhone.
+
+---
+
+## ADR-261 — Send is the right end of the input
+
+**Status:** Active
+
+**Context.** Obsidian 1.16's native interface floats a round ✕ that closes the keyboard over the panel's bottom right corner. It sat on top of *Senden*. There is no API to hide or move it: the only official switch is *Native interface*, which turns all of it off. The code sends the ✕ to the iOS app as a button of the note toolbar, and removing it from that internal object would be a guess that could also take it away from notes.
+
+**Decision** (the user's sketch).
+- **One button on every device**: Send fills the right end of the input, from its top line to the bottom, flush with the panel's edge. A glyph, no caption; the label is its `aria-label`.
+- **Four states**: accent with an arrow; pale while the field is empty (long press still opens the menu); the error colour with a square while an answer runs; a spinner while the optimizer runs.
+- **A pocket around the ✕**, only where it is drawn: `has-native-chrome`, phone, not Android, keyboard open, not the left drawer. The arrow stays above it at any message length, and the colour continues behind the keyboard's rounded corner. Elsewhere the edge is straight and the arrow is centred.
+
+**Trade-offs.** The ✕'s place is measured (44px, 8px from the right, 8px above the keyboard), because Obsidian does not report it. If it moves, the pocket is off, and Send still works. Text lines are about 42px shorter.
+
+**How it is built.** `paintSend` in `ui/toolbarIcons.ts` is the one place that draws a state. `updateViewportInsets` sets `is-keyboard-open` with the padding it already computes. The look is `.pb-primary.is-edge` in the role block; the pocket is a pseudo-element with a fixed `clip-path`, so nothing is computed in script. Fills are opaque and never fade (ADR-155).
+
+**Guards.** `tests/sendEdge.test.ts`, plus the role and cascade tests. Rendered in Chromium with Obsidian 1.16's own app.css for phone, phone without the native interface, and desktop. Not yet confirmed on an iPhone.

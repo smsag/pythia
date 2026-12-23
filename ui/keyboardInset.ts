@@ -99,6 +99,9 @@ export function updateViewportInsets(container: HTMLElement): void {
 	// Padding, not height: the panel keeps filling and painting its leaf, so
 	// nothing is uncovered and `overflow: hidden` has nothing to crop.
 	if (overlap > 0) container.style.paddingBottom = `${overlap}px`;
+	// Obsidian's floating ✕ is on screen only with the keyboard, and Send curves
+	// around it (ADR-261).
+	container.classList.toggle("is-keyboard-open", overlap > 0);
 }
 
 /**

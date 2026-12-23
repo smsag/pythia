@@ -1,6 +1,8 @@
 # Pythia — Architecture
 
-*Last updated: 2026-12-23 — ADR-260: new `ui/ownerWindow.ts` (`selectionIn`, `elementAt`, `listenOnOwnerDocument`): the selection toolbar reads and listens in the window the panel is in, which since Obsidian 1.16 is not the main one on a phone.*
+*Last updated: 2026-12-23 — ADR-261: `ui/toolbarIcons.ts` gains `paintSend(btn, state)`, the one place that draws Send, Stop and the optimizer's spinner; `ui/keyboardInset.ts` sets `is-keyboard-open` on the pane.*
+
+*Previously: 2026-12-23 — ADR-260: new `ui/ownerWindow.ts` (`selectionIn`, `elementAt`, `listenOnOwnerDocument`): the selection toolbar reads and listens in the window the panel is in, which since Obsidian 1.16 is not the main one on a phone.*
 
 *Previously: 2026-10-16 — ADR-258: new `ui/tapActivate.ts` (`attachTap`: on touch a control acts on `touchend` with `preventDefault`, so a tap cannot fall through onto what a closing surface uncovers; a moved touch is a scroll; a pointer and the keyboard keep the click). `HistoryController` rows open through it, swallowing the tap that ends a long-press or stops the list's momentum.*
 
