@@ -46,6 +46,9 @@ function installObsidianDomHelpers(): void {
 	p.removeClass = function (this: Element, ...c: string[]): void { this.classList.remove(...c); };
 	p.toggleClass = function (this: Element, c: string, b?: boolean): void { this.classList.toggle(c, b); };
 	p.hasClass = function (this: Element, c: string): boolean { return this.classList.contains(c); };
+	// Obsidian calls the listener when the element lands in another window; a test
+	// that moves one dispatches `test:migrated` itself (tests/selectionWindow.test.ts).
+	p.onWindowMigrated = function (this: Element, cb: () => void): () => void { this.addEventListener("test:migrated", cb); return () => this.removeEventListener("test:migrated", cb); };
 	p.setAttr = function (this: Element, k: string, v: string): void { this.setAttribute(k, v); };
 	p.setCssStyles = function (this: Element, s: Record<string, string>): void { Object.assign((this as HTMLElement).style, s || {}); };
 

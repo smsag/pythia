@@ -1,6 +1,6 @@
 # UI architecture and naming
 
-*Last updated: 2026-10-10 (the type scale is `--p-font-*`, and the tokens are declared on `body`)*
+*Last updated: 2026-12-23 (the selection strip follows the panel's window, ADR-260); previously 2026-10-10 (the type scale is `--p-font-*`, and the tokens are declared on `body`)*
 
 *Previously: 2026-10-04 (ADR-255: fork from favorites — the favorites card's fork button, the fork's favorites pill and `.pythia-fork-favorites` banner line, the ★ in the navigator's fork tree and its `.p-nav-action`).*
 
@@ -94,7 +94,7 @@ Sizes and colours are not in the controllers: spacing is the 4px grid (`--s1`…
 - **Conversation panel:** `.p-history`, `HistoryController`. Covers the whole view (`inset: 0`). Browse by date, search (titles via `services/conversationFinder.ts`, meaning via Schreibstube — ADR-223), **related mode** (`RelatedMode`, with the dismissible `historyChip`), and **pick mode** — the same panel opened by `view.pickConversation()` to choose a merge target. Never a modal for that.
 - **Pin strip:** `.p-pins`, `PinController`. One pin shown at a time — collapsed to one line (‹ n/m › · ↗), open for the content, copy and ✕. Pinned from the selection strip's *Pin* or a block's pin icon. Every jump in the chat lands below it (`scrollChatTo`).
 - **Navigator:** `.p-navigator`, `NavigatorController`. Forks · Merged · Starred · All prompts. Each chapter row carries `.p-nav-copy`, which copies a link to that chapter (ADR-249). In the fork tree a fork from favorites carries `.p-nav-fork-kind` (★); Starred ends in `.p-nav-action`, *Fork from favorites* (ADR-255).
-- **Selection strip:** `.pythia-sel-toolbar`, `SelectionController`. Appears for a selection in the chat: Copy · Insert into note · Save to inbox · Add to Ablage (ADR-246) · Star · Fork · Merge · Define · Person.
+- **Selection strip:** `.pythia-sel-toolbar`, `SelectionController`. Appears for a selection in the chat: Copy · Insert into note · Save to inbox · Add to Ablage (ADR-246) · Star · Fork · Merge · Define · Person. It follows the panel into the window it is in (`ui/ownerWindow.ts`, ADR-260).
 - **Send menu:** `.p-send-menu`, built in `sidebar.ts` (an `ActionSheet` on mobile). Summarize conversation · Summarize favorites · Optimize prompt (`OptimizationController`).
 - **Rewrite:** `RewriteController` + `editorSelectionEntries`. A passage selected in the **editor** is armed as a target; the answer becomes a proposal card with *Replace in note*.
 - **Modals:** `suggest/`.

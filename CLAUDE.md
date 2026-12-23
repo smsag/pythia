@@ -120,6 +120,7 @@ See `agents.md` for agent workflow conventions (commit style, task decomposition
     pricingSettings.ts        ← Show-cost toggle + the estimate-not-bill disclaimer naming models.dev; no price table (ADR-163)
     entitySelection.ts        ← pure: the selection rule shared by Define and Person (ADR-151)
     favoriteSelection.ts      ← pure: selectedAnswer — the ONE rule for which answer a selection can be favorited in; the toolbar's Favorite and the `favorite-selection` command both read it (ADR-235)
+    ownerWindow.ts            ← the window an element is really in: selectionIn · elementAt (nodeType, never `instanceof` across windows) · listenOnOwnerDocument, which follows the element when Obsidian moves it. The ONE way ui/ reads the DOM selection: since Obsidian 1.16 a phone's sidebar has its own document (ADR-260)
     markTap.ts                ← pure: which nested mark a tap opens — innermost wins (ADR-157)
     GlossaryController.ts     ← glossary term marks + inline definition anchor (ADR-136)
     termDiscussion.ts         ← saveTermDiscussion + TermDiscussionHost: a forked discussion written back into its term's note; the header owns the menu row, this owns the rule (ADR-208)

@@ -1,6 +1,7 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
+*Last updated: 2026-12-23 — ADR-260 (the selection toolbar reads the window the panel is in: Obsidian 1.16 gives a phone's sidebar its own).*
+*Previously, 2026-10-21 — ADR-259 (the term note has a written contract with its outside readers, `contracts/GLOSSARY.md`, and cases Pythia and Nimbus both run).*
 
 *Previously, 2026-10-16 — ADR-258 addendum: the iPhone freeze was a Vizardry canvas in sketch mode, not the tap and not Schreibstube. `attachTap` stays on its own merits.*
 
@@ -5636,3 +5637,21 @@ The test note then isolated the `ost` block, and sketch mode was on in the vault
 **Decision:** `contracts/GLOSSARY.md` states what a reader may rely on: which notes are terms (`type: term`), where the term comes from (`term`, else the file name), and how the body splits into definition, contexts and discussion — `parseBody`'s rule, written down. `contracts/glossary-cases.json` holds the examples; `tests/glossaryContract.test.ts` runs them against `entryFromFrontmatter`, `parseBody` and `renderBody`, and Nimbus runs the same file against its reader. The cases include the rule's odd corners on purpose (a line after a quote is still definition; an indented `>` is no quote), because a second reader is where they would differ. The same files live in Nimbus (`Contracts/`), as Schreibstube and Nimbus already do for `RELATED.md`.
 
 **Consequence:** a change to the term note's body, `type` or `term` is a change in both repositories, with the cases and their `version`. Properties outside the contract (`aliases`, `theme`, translations, provenance) stay free to change. +12 tests.
+
+---
+
+## ADR-260 — The selection toolbar reads the window the panel is in
+
+**Status:** Active
+
+**Context.** Since Obsidian 1.16 (*Native interface*, on by default on a phone) a phone's sidebar lives in a web view of its own, with its own document. It shares the JS context, so Pythia's `document` and `window` kept working and kept naming the main window. The toolbar listened for `selectionchange` there and read `window.getSelection()`, which is empty while the reader selects text in the panel. It never appeared: no Favorite, Branch, Merge, Pin, Define or Person on an iPhone. Obsidian relays some events between the windows, but not this one. A desktop popout has the same shape.
+
+**Decision.** One path for every case, with no check for whether Native interface is on.
+- **`ui/ownerWindow.ts`** answers which window an element is in: `selectionIn(el)`, `elementAt(node)` (by `nodeType`, because `instanceof Element` is false across windows before 1.16) and `listenOnOwnerDocument`.
+- **The document is read when it is needed, never captured.** Obsidian moves the panel after it was built, and moves it back when the setting is switched off. The listener follows through `onWindowMigrated`, and is checked again on a touch in the chat. Each document gets one listener, owned by the view. An event from a window the panel has left is ignored.
+- `readEntitySelection` takes the selection instead of reading one.
+- The toolbar itself is unchanged: same place, same buttons, same order (user decision). iOS does not let a plugin add to its own selection menu.
+
+**Not done.** Other surfaces still name the main window: outside-press dismissal, the inline picker, drag-to-pan, the action sheet's keys and the keyboard inset (D-84).
+
+**Guards.** `tests/selectionWindow.test.ts`: the toolbar appears for a selection in the window the panel was moved to, also when only a touch announces it; the window it left is ignored; one listener per window; no file in `ui/` calls `window.getSelection()` or `document.getSelection()`. Also run in Chromium with the real controller moved into a second window and back: the old code stays hidden there, the new code shows the toolbar and Branch gets the passage. Not yet confirmed on an iPhone.
