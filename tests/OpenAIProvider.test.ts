@@ -559,7 +559,7 @@ describe("OpenAIProvider — an answer's web sources ride in its history (ADR-22
 				{ choices: [{}], usage: { prompt_tokens: 5, completion_tokens: 2 } },
 			])
 		);
-		const provider = new OpenAIProvider({} as never, makeSettings(), "key");
+		const provider = new OpenAIProvider({ vault: { getAbstractFileByPath: () => null } } as never, makeSettings(), "key");
 		const conv = makeConv({
 			model: "gpt-4o",
 			messages: [

@@ -1,6 +1,8 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — addenda to ADR-194 (no ink between blocks) and ADR-260 (the sidebar swipe while text is selected).*
+*Last updated: 2026-12-23 — ADR-265 (the model is told which notes it had before, and a note citation is held against what was sent).*
+
+*Previously: 2026-12-23 — addenda to ADR-194 (no ink between blocks) and ADR-260 (the sidebar swipe while text is selected).*
 
 *Previously: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models), addenda to ADR-262 and ADR-264.*
 
@@ -5783,3 +5785,24 @@ The effort group wraps onto a second row in a narrow sidebar; its last level was
 
 - **`ModelInfo.alwaysReasons`**: Mistral Large, Mistral Large 4 and GLM-5.3 reason on every call; models.dev lists no `none` for them. They take a temperature, which `isMistralReasoning` rules out, and no effort from Pythia. The flag gives them the larger default budget, the low-limit warning and 4096 tokens for a summary. `isThinkingModel` moved to `models/knownModels.ts` and is the one rule. Taken from the catalog, not measured against Mistral's API.
 - **A hidden model is judged like any other.** The suggestion looked the current model up in the picker's list, so a conversation on a hidden one that was good enough was told to move, even to a dearer one.
+
+---
+
+### ADR-265 — The model is told which notes it had before, and a note citation is held against what was sent
+**Date:** 2026-12-23
+**Status:** accepted
+
+**Context:** Reported with a screenshot. An answer cited two vault notes; the user confirmed that both exist. The next answer opened with an apology: it had cited notes it never had. Vault context picks its notes anew for every message (ADR-116/183), and the follow-up was about something else, so the two notes were not in that request. The model saw its own citations in the history, no such notes, and nothing saying that notes change between turns.
+
+The case also showed that a note citation was never checked. A web marker is resolved against the fetched results (ADR-226); a note marker was believed, so an invented one looked like a real source.
+
+**Decision:**
+- **An answer records the notes its request carried** (`Message.sentNotes`, also on a comparison candidate). The provider reports them through `onNotesSent` before the first token, attached and found alike, without the ones that were missing or too large. The paths follow a rename.
+- **The system prompt names the notes earlier answers had and this request does not** (`<earlier_notes>`, the newest 20), and says that the earlier citations stand. It is absent when nothing is missing. It sits in the system prompt, not under each answer in the history: a line repeated under every answer is one the model starts to write itself.
+- **An answer from before the record** is read from the notes attached to its question and the ones it cited, each only if it exists in the vault. So conversations that already exist are covered.
+- **A note citation must name a note the model was given**, in this turn or an earlier one, the note being rewritten, or a note Pythia wrote in this conversation. A near miss (no folder, no `.md`, another Unicode form) is written with the exact path; a name two notes share is not guessed. Anything else is removed and a Notice gives the count.
+- **The check runs on the text**, before the answer is stored and before a note or the Ablage is written, so the chips, saved notes, archives and the next turn's history agree. Stored answers are not checked again.
+
+**Alternatives rejected:** keeping an earlier answer's notes in the next request. It would also let a follow-up reread them, but costs tokens every turn and needs a rule for a change of topic. Deferred as D-86.
+
+**Consequences:** The false apology is addressed by an instruction, which a model can still ignore; the request is tested, the model's behaviour is not. A follow-up about an earlier note still cannot reread it unless it is found again or attached.

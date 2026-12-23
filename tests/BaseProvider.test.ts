@@ -432,8 +432,8 @@ class ToolRoundProvider extends TestProvider {
 			await onToolCall({ id, name: "create_note", input: {} }, signal);
 		}
 	}
-	protected override resolveUserContent(): Promise<{ userContent: string; systemPrompt: string; pdfAttachments: [] }> {
-		return Promise.resolve({ userContent: "hi", systemPrompt: "", pdfAttachments: [] });
+	protected override resolveUserContent(): Promise<{ userContent: string; systemPrompt: string; pdfAttachments: []; sentNotes: string[] }> {
+		return Promise.resolve({ userContent: "hi", systemPrompt: "", pdfAttachments: [], sentNotes: [] });
 	}
 }
 

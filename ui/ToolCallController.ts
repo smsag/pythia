@@ -6,6 +6,7 @@ import { declaresPythiaTemplate, ToolHandler } from "../services/ToolHandler";
 import type { WebErrorKind, WebSource } from "../services/WebSearchService";
 import { describeSearchFilters, parseSearchArgs, type FilterWords } from "../services/tavilyArgs";
 import { parseCitations, resolveWebCitations, webDomain, type CitationSource } from "../services/citations";
+import { checkNoteCitations, citableNotes } from "../services/sentNotes";
 import { answerResolver, resolveAnswerCitations } from "../services/answerCitations";
 import { resumeDeepLink } from "../utils";
 import { debugLog } from "../services/messageUtils";
@@ -51,6 +52,8 @@ export class ToolCallController {
 	private chartBlocks: PendingChartBlock[] = [];
 	private noteWrites: NoteWrite[] = [];
 	private streamedChars = 0;
+	/** The notes this request carried; null until the provider says (ADR-265). */
+	private sentNotes: string[] | null = null;
 	/** The conversation this send belongs to — what an answer citation's number
 	 *  is resolved against (ADR-250). Set by `handler`, once per send. */
 	private conv: Conversation | null = null;
@@ -74,10 +77,41 @@ export class ToolCallController {
 		this.chartBlocks = [];
 		this.noteWrites = [];
 		this.streamedChars = 0;
+		this.sentNotes = null;
 		return (text: string): void => {
 			this.streamedChars += text.length;
 			appendToken(text);
 		};
+	}
+
+	/** The provider's report of what it sent — an arrow, so it is passed as is. */
+	readonly notesSent = (paths: string[]): void => { this.sentNotes = paths; };
+
+	/** The record on the committed answer — nothing when no provider reported. */
+	noteRecord(): { sentNotes?: string[] } {
+		return this.sentNotes ? { sentNotes: this.sentNotes } : {};
+	}
+
+	/**
+	 * A text of this answer with its note citations held against the notes the
+	 * model was given (ADR-265); an invented one is removed, and the user is told.
+	 * Done on the text itself, before it is stored or written, so the chips, a
+	 * saved note, the archive and the next turn's history all read the checked one.
+	 */
+	checkNotes(text: string): string {
+		if (!this.sentNotes || !this.conv) return text;
+		const citable = citableNotes(
+			this.conv,
+			this.sentNotes,
+			(p) => this.d.app.vault.getAbstractFileByPath(p) !== null,
+			this.noteWrites.map((w) => w.path),
+		);
+		const { text: checked, dropped } = checkNoteCitations(text, citable);
+		if (dropped.length > 0) {
+			debugLog(this.d.plugin.settings, "removed citations of notes that were never sent:", dropped);
+			new Notice(t("noteCitationsDropped", { count: dropped.length }));
+		}
+		return checked;
 	}
 
 	/** The answer's sources: its markers resolved against the numbered results
@@ -207,8 +241,9 @@ export class ToolCallController {
 		if (!ToolHandler.allowedToolNames(writeMode, researchActive).has("stage_text")) {
 			return `Error: tool "stage_text" is not allowed in the current write mode.`;
 		}
-		const content = call.input["content"];
-		if (typeof content !== "string") return "Error: 'content' must be a string.";
+		const raw = call.input["content"];
+		if (typeof raw !== "string") return "Error: 'content' must be a string.";
+		const content = this.checkNotes(raw);
 		if (declaresPythiaTemplate(content)) {
 			return "Error: text for the Ablage cannot be a Pythia prompt template. Remove the template frontmatter.";
 		}
@@ -334,7 +369,9 @@ export class ToolCallController {
 		// that name those pages (ADR-238), and the favorites, so a passage the user
 		// starred stays marked in the note (ADR-239).
 		const vault = this.d.plugin.app.vault.getName();
-		const result = await this.d.plugin.toolHandler.execute(call, allowed, conv.contextNotes, undefined, {
+		const content = call.input["content"];
+		const checked = typeof content === "string" ? { ...call, input: { ...call.input, content: this.checkNotes(content) } } : call;
+		const result = await this.d.plugin.toolHandler.execute(checked, allowed, conv.contextNotes, undefined, {
 			webSources: this.webSources,
 			favorites: favoritePassages(conv),
 			// An answer the content cites by number becomes a footnote linking it (ADR-250).

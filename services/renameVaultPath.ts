@@ -167,6 +167,7 @@ export function renameVaultPaths(
 			field(c, "templateId");
 			field(c.rewriteTarget, "path");
 			sources(c.sources);
+			paths(c.sentNotes);
 			for (const w of c.noteWrites ?? []) field(w, "path");
 		};
 
@@ -181,6 +182,7 @@ export function renameVaultPaths(
 		paths(conv.pendingTemplate?.contextNotes);
 		for (const m of conv.messages ?? []) {
 			paths(m.attachedNotes);
+			paths(m.sentNotes);
 			field(m, "templateId");
 			field(m.rewriteTarget, "path");
 			for (const w of m.noteWrites ?? []) field(w, "path");

@@ -23,6 +23,7 @@ import {
 } from "./glossaryPrompts";
 import { parameterSupport, resolveDefaultModelForProvider } from "../models/knownModels";
 import { TITLE_MARKER, SUMMARY_MARKER } from "./promptConstants";
+import { earlierNotes } from "./sentNotes";
 import { buildSystemPrompt, buildAttachedNotesContent, buildAttachedPdfs } from "./ContextBuilder";
 import type { PdfAttachment } from "./ContextBuilder";
 import { isAbortError } from "./retry";
@@ -214,7 +215,8 @@ export abstract class BaseProvider implements LLMProvider {
 		onComplete: (fullText: string, tokenUsage?: TokenUsage, finish?: StreamFinish) => void,
 		onError: (error: Error) => void,
 		onToolCall?: ToolCallHandler,
-		autoNotes: ReadonlySet<string> = new Set()
+		autoNotes: ReadonlySet<string> = new Set(),
+		onNotesSent?: (paths: string[]) => void
 	): Promise<void> {
 		this.abort();
 		const controller = new AbortController();
@@ -245,8 +247,9 @@ export abstract class BaseProvider implements LLMProvider {
 			: undefined;
 
 		try {
-			const { userContent, systemPrompt, pdfAttachments } =
+			const { userContent, systemPrompt, pdfAttachments, sentNotes } =
 				await this.resolveUserContent(conversation, attachedNotes, newMessage, autoNotes);
+			onNotesSent?.(sentNotes);
 
 			await this.prepareStream(conversation, userContent, systemPrompt, pdfAttachments, onToolCall);
 
@@ -317,7 +320,7 @@ export abstract class BaseProvider implements LLMProvider {
 		attachedNotes: string[],
 		newMessage: string,
 		autoNotes: ReadonlySet<string> = new Set()
-	): Promise<{ userContent: string; systemPrompt: string; pdfAttachments: PdfAttachment[] }> {
+	): Promise<{ userContent: string; systemPrompt: string; pdfAttachments: PdfAttachment[]; sentNotes: string[] }> {
 		const pdfPaths = attachedNotes.filter((p) => p.toLowerCase().endsWith(".pdf"));
 		const notePaths = attachedNotes.filter((p) => !p.toLowerCase().endsWith(".pdf"));
 
@@ -359,6 +362,15 @@ export abstract class BaseProvider implements LLMProvider {
 			debugLog(this.settings, "vault RAG: auto-retrieved note tokens", { total: estimatedTokens, manual: manualTokens });
 		}
 
+		const notSent = new Set([...missingNotes, ...missingPdfs, ...oversizedPdfs]);
+		const sentNotes = attachedNotes.filter((p) => !notSent.has(p));
+		// Notes earlier answers had and this request does not (ADR-265). The last
+		// message is the one being sent, so the history is what comes before it.
+		const earlier = earlierNotes(
+			(conversation.messages ?? []).slice(0, -1),
+			(p) => this.app.vault.getAbstractFileByPath(p) !== null
+		).filter((p) => !sentNotes.includes(p));
+
 		// Pass whether note text is actually being inlined (manual context notes OR
 		// vault-RAG auto-retrieved notes appended by the router) so the citation
 		// instruction and the ADR-115 untrusted-content guard fire for retrieved
@@ -366,6 +378,7 @@ export abstract class BaseProvider implements LLMProvider {
 		const systemPrompt =
 			buildSystemPrompt(conversation, this.settings.customInstructions, {
 				hasAttachedNotes: attachedContent.length > 0,
+				earlierNotes: earlier,
 				languageLabel: this.languageLabel(conversation),
 			}) + attachedContent;
 
@@ -373,6 +386,7 @@ export abstract class BaseProvider implements LLMProvider {
 			userContent: newMessage,
 			systemPrompt,
 			pdfAttachments: pdfs,
+			sentNotes,
 		};
 	}
 

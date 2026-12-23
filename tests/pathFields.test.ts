@@ -36,7 +36,7 @@ const CONVERSATION: Record<keyof Conversation, Kind> = {
 const MESSAGE: Record<keyof Message, Kind> = {
 	id: "other", role: "other",
 	content: "other", // what was said is history, never rewritten (D-58)
-	timestamp: "other", model: "other", attachedNotes: "paths", tokenUsage: "other",
+	timestamp: "other", model: "other", attachedNotes: "paths", sentNotes: "paths", tokenUsage: "other",
 	sources: "nested", chapterName: "other", templateId: "path", rewriteTarget: "nested",
 	truncated: "other", cost: "other", noteWrites: "nested",
 	alternatives: "nested", // other answers kept as tabs (ADR-219)
@@ -55,7 +55,7 @@ const NOTE_ANCHOR: Record<keyof NoteAnchor, Kind> = { path: "path", messageId: "
 const COMPARISON: Record<keyof Comparison, Kind> = { id: "other", userMessageId: "other", candidates: "nested", createdAt: "other", priorAlternativeIds: "other" };
 const CANDIDATE: Record<keyof ComparisonCandidate, Kind> = {
 	id: "other", provider: "other", model: "other", content: "other", timestamp: "other",
-	tokenUsage: "other", sources: "nested", templateId: "path",
+	tokenUsage: "other", sources: "nested", sentNotes: "paths", templateId: "path",
 	cost: "other", noteWrites: "nested", truncated: "other", rewriteTarget: "nested",
 };
 

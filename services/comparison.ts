@@ -39,6 +39,7 @@ export function candidateFromMessage(msg: Message, provider: Provider, fallbackM
 		timestamp: msg.timestamp,
 		...(msg.tokenUsage ? { tokenUsage: msg.tokenUsage } : {}),
 		...(msg.sources ? { sources: msg.sources } : {}),
+		...(msg.sentNotes ? { sentNotes: msg.sentNotes } : {}),
 		...(msg.templateId ? { templateId: msg.templateId } : {}),
 		...(msg.cost ? { cost: msg.cost } : {}),
 		...(msg.noteWrites ? { noteWrites: msg.noteWrites } : {}),
@@ -57,6 +58,7 @@ export function candidateToMessage(c: ComparisonCandidate): Message {
 		model: c.model,
 		...(c.tokenUsage ? { tokenUsage: c.tokenUsage } : {}),
 		...(c.sources ? { sources: c.sources } : {}),
+		...(c.sentNotes ? { sentNotes: c.sentNotes } : {}),
 		...(c.templateId ? { templateId: c.templateId } : {}),
 		...(c.cost ? { cost: c.cost } : {}),
 		...(c.noteWrites ? { noteWrites: c.noteWrites } : {}),
@@ -262,7 +264,7 @@ export function normalizeAlternatives(value: unknown): ComparisonCandidate[] | u
  * rather than drawn wrong (`$NaN`, a phantom recovery card). Mutates.
  */
 export function normalizeAnswerFields(m: {
-	cost?: unknown; noteWrites?: unknown; truncated?: unknown; rewriteTarget?: unknown; tokenUsage?: unknown;
+	cost?: unknown; noteWrites?: unknown; truncated?: unknown; rewriteTarget?: unknown; tokenUsage?: unknown; sentNotes?: unknown;
 }): void {
 	if (m.cost !== undefined) {
 		const cost = m.cost as { usd?: unknown; asOf?: unknown } | null;
@@ -272,6 +274,11 @@ export function normalizeAnswerFields(m: {
 	if (m.noteWrites !== undefined) {
 		const writes = normalizeNoteWrites(m.noteWrites);
 		if (writes) m.noteWrites = writes; else delete m.noteWrites;
+	}
+	if (m.sentNotes !== undefined) {
+		// Not a list: no record, which is not the same as "no notes were sent".
+		if (Array.isArray(m.sentNotes)) m.sentNotes = m.sentNotes.filter((p) => typeof p === "string" && p.length > 0);
+		else delete m.sentNotes;
 	}
 	if (m.truncated !== undefined && m.truncated !== true) delete m.truncated;
 	if (m.rewriteTarget !== undefined && !isRewriteTarget(m.rewriteTarget)) delete m.rewriteTarget;
