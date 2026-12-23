@@ -1,5 +1,5 @@
 import type { Provider } from "../models/types";
-import { KNOWN_MODELS, getContextWindow } from "../models/knownModels";
+import { KNOWN_MODELS, getContextWindow, isSpecialistModel } from "../models/knownModels";
 import { MODEL_PROFILE } from "../models/modelGuidance";
 import { MODEL_PRICING } from "../models/modelPricing";
 
@@ -110,9 +110,12 @@ export function sendCost(model: string, historyTokens: number, cached: boolean):
 export function recommendModel(input: RecommendationInput): string | null {
 	if (input.templatePinsModel) return null;
 	if (input.hasPdf && input.provider === "mistral") return null;
+	// Chosen for its field, which a difficulty rating knows nothing about.
+	if (isSpecialistModel(input.currentModel)) return null;
 
 	const depth = requiredDepth(input);
 	const candidates = KNOWN_MODELS[input.provider]
+		.filter((id) => !isSpecialistModel(id))
 		.filter((id) => {
 			const profile = MODEL_PROFILE[id];
 			// Room for the history plus a fifth again for prompt, notes and answer.

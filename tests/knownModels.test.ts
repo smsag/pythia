@@ -115,6 +115,20 @@ describe("parameterSupport (one rule for the settings tab and the conversation m
 	});
 });
 
+describe("the utility calls' models", () => {
+	// Titles, chapter names and glossary lookups run on these whatever the user
+	// picked. One that is hidden as deprecated takes all of them down with it.
+	it("every provider's fast model is still offered", async () => {
+		const [{ AnthropicService }, { OpenAIProvider }, { MistralService }] = await Promise.all([
+			import("../services/AnthropicService"), import("../services/OpenAIProvider"), import("../services/MistralService"),
+		]);
+		const args = [{} as never, {} as PythiaSettings, ""] as const;
+		expect(KNOWN_MODELS.anthropic).toContain(new AnthropicService(...args).fastModel);
+		expect(KNOWN_MODELS.openai).toContain(new OpenAIProvider(...args).fastModel);
+		expect(KNOWN_MODELS.mistral).toContain(new MistralService(...args).fastModel);
+	});
+});
+
 describe("default models", () => {
 	// A default the picker cannot show is a default nobody can pick back after
 	// changing it. Hiding a deprecated model (ADR-179) must move the default first.

@@ -1,6 +1,8 @@
 # Pythia — Architectural Decision Records
 
-*Last updated: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
+*Last updated: 2026-12-23 — ADR-264 (a new fast model for OpenAI, specialist models).*
+
+*Previously: 2026-12-23 — ADR-263 (the input can no longer be minimized).*
 
 *Previously: 2026-12-23 — ADR-262 (conversation settings open inside the panel, and slide down to close).*
 
@@ -5733,3 +5735,19 @@ Reported with a screenshot: Send's long-press menu docks at the very foot of the
 **Decision:** The arrow is removed on every device, with everything that existed for it: the `collapsed` class and its rules, the four "expand first" calls in the attach, save, template and optimize actions, `ReferenceRowDeps.isInputCollapsed`, and the two strings. The state was never stored, so there is nothing to migrate.
 
 **Consequences:** The two controls do not do the same thing. Obsidian's ✕ puts the keyboard away; it does not hide the input. On a desktop, and on a phone while reading, the input now always takes its two lines. Accepted by the user, who asked for the removal.
+
+---
+
+### ADR-264 — GPT-5.4 mini runs the OpenAI utility calls; specialist models are never suggested
+**Date:** 2026-12-23
+**Status:** accepted
+
+**Context:** GPT-4o mini, which ran every OpenAI title, chapter name and glossary lookup, is marked deprecated on models.dev. Eight more models the picker offered are deprecated there too, or no longer listed. OpenAI also ships variants tuned for clinical questions.
+
+**Decision:**
+- **`fastModel` for OpenAI is `gpt-5.4-mini`** (user decision). It is a reasoning model, and hidden reasoning is paid from the same budget as the text. Below `NO_REASONING_BELOW_TOKENS` (1024) it is therefore sent `reasoning_effort: "none"`; a title has 15 tokens. Only the fast model gets `none`: models that always reason answer it with a 400.
+- **Deprecated models are hidden, not deleted**: GPT-5.4 nano, GPT-4.1, GPT-4.1 mini, GPT-4o, GPT-4o mini, o3, o3 pro, Mistral Medium, Codestral. A conversation on one keeps its label and price. A test fails if a provider's fast model is hidden.
+- **`ModelInfo.specialist`** marks a model tuned for one field (GPT-6.3 Astra Healthcare). The picker offers it; the model suggestion neither proposes it nor suggests leaving it. Of the seven healthcare variants only the flagship's is carried.
+- **`mistral-large-4` is carried beside `mistral-large-latest`**, which is the same model today. It is the pinned name. Neither gets an effort control: they take low, medium and high, and Pythia's "low" sends `none`.
+
+**Consequences:** A utility call on OpenAI costs more ($0.75 / $4.50 against $0.15 / $0.60 per million tokens), which on calls this small is a fraction of a cent. GPT-6 Luna would be cheaper than both and also takes `none`; switching is one line. The request shape is tested; no call has been made against the live API.

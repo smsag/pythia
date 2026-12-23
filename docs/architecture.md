@@ -918,7 +918,7 @@ All three providers extend `BaseProvider` (which implements `LLMProvider`). `LLM
 
 Each provider implements (abstract members):
 - `resetClient()` — nulls the cached SDK client on credential/settings change
-- `fastModel` — cheap model for utility calls (`claude-haiku-4-5` / `gpt-4o-mini`)
+- `fastModel` — cheap model for utility calls (`claude-haiku-4-5` / `gpt-5.4-mini` / `mistral-small-latest`)
 - `callUtility(model, userMessage, maxTokens, systemMessage?)` — single-turn non-streaming call
 - `prepareStream(...)` — called once before the loop starts; builds loop messages, resolves tools/model/temperature/effort, stores state on `this` for use in `runStreamRound`
 - `runStreamRound(signal, onToken, textLenBefore)` — runs one streaming round (SDK stream creation, chunk consumption, retry-before-first-token); returns a normalised `RoundResult`

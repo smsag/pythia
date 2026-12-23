@@ -3,7 +3,7 @@ import {
 	parseDifficulty, requiredDepth, recommendModel, sendCost, NOTES_BUMP_AT,
 	type RecommendationInput,
 } from "../services/modelRecommendation";
-import { KNOWN_MODELS, getContextWindow } from "../models/knownModels";
+import { KNOWN_MODELS, getContextWindow, isSpecialistModel } from "../models/knownModels";
 import { MODEL_PROFILE } from "../models/modelGuidance";
 import { MODEL_PRICING } from "../models/modelPricing";
 import type { Provider } from "../models/types";
@@ -70,7 +70,7 @@ describe("recommendModel — the pick", () => {
 				// A current model on another provider, so "already there" never applies.
 				const pick = recommendModel(input({ provider, difficulty, currentProvider: provider === "openai" ? "anthropic" : "openai", currentModel: "x" }));
 				const depth = requiredDepth({ difficulty, contextNoteCount: 0, researchMode: false });
-				const adequate = KNOWN_MODELS[provider].filter((id) => MODEL_PROFILE[id] && MODEL_PROFILE[id].depth >= depth);
+				const adequate = KNOWN_MODELS[provider].filter((id) => !isSpecialistModel(id) && MODEL_PROFILE[id] && MODEL_PROFILE[id].depth >= depth);
 				if (adequate.length === 0) { expect(pick).toBeNull(); continue; }
 				const tier = Math.min(...adequate.map((id) => MODEL_PROFILE[id].cost));
 				const inTier = adequate.filter((id) => MODEL_PROFILE[id].cost === tier);
@@ -140,5 +140,21 @@ describe("recommendModel — upgrades", () => {
 	it("follows the preferred provider even when the conversation is on another one", () => {
 		const pick = recommendModel(input({ provider: "openai", currentProvider: "anthropic", currentModel: "claude-sonnet-5" }));
 		expect(KNOWN_MODELS.openai).toContain(pick);
+	});
+});
+
+describe("recommendModel — a model tuned for one field", () => {
+	const specialists = KNOWN_MODELS.openai.filter(isSpecialistModel);
+
+	it("is never the pick, even when nothing else has the depth", () => {
+		expect(specialists.length).toBeGreaterThan(0);
+		const pick = recommendModel(input({ provider: "openai", difficulty: "deep", currentProvider: "anthropic", currentModel: "x" }));
+		expect(isSpecialistModel(pick!)).toBe(false);
+	});
+
+	it("is not suggested away once the user has chosen it", () => {
+		for (const id of specialists) {
+			expect(recommendModel(input({ provider: "openai", difficulty: "light", currentProvider: "openai", currentModel: id })), id).toBeNull();
+		}
 	});
 });

@@ -2324,4 +2324,4 @@ An xhigh review of the first version. Twelve findings, all addressed in the same
 
 **Fix.** The five are in `NO_UPSTREAM` (`scripts/modelsDev.mjs`): committed values kept, and the run says so, as for Magistral Small. Both scripts then ran locally; the new prices and Mistral Large's context window are in the same commit.
 
-**Open.** `o3` and `o3-pro` are still offered in the picker. A model on `NO_UPSTREAM` is never reported as deprecated, so nothing will raise it again: hiding them is a decision.
+**Closed since.** `o3` and `o3-pro` were still offered; they are hidden now (ADR-264). A model on `NO_UPSTREAM` is never reported as deprecated, so nothing would have raised it again.

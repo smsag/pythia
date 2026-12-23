@@ -25,6 +25,12 @@ type OAILoopMessage =
  *  GPT-5 family all accept. */
 export const UTILITY_REASONING_EFFORT = "low" as const;
 
+/** Below this budget the fast model is told not to reason at all: a title has
+ *  15–20 tokens and a definition 420, and hidden reasoning is paid from the same
+ *  budget, first. Only the fast model is asked, because `none` is a 400 on the
+ *  models that always reason. */
+export const NO_REASONING_BELOW_TOKENS = 1024;
+
 export class OpenAIProvider extends BaseProvider {
 	private client: OpenAI | null = null;
 
@@ -46,7 +52,7 @@ export class OpenAIProvider extends BaseProvider {
 	}
 
 	get fastModel(): string {
-		return "gpt-4o-mini";
+		return "gpt-5.4-mini";
 	}
 
 	protected async callUtility(
@@ -59,6 +65,7 @@ export class OpenAIProvider extends BaseProvider {
 		if (systemMessage) messages.push({ role: "system", content: systemMessage });
 		messages.push({ role: "user", content: userMessage });
 		const reasoning = isReasoningModel(model);
+		const effort = model === this.fastModel && maxTokens < NO_REASONING_BELOW_TOKENS ? "none" : UTILITY_REASONING_EFFORT;
 		const response = await this.getClient().chat.completions.create({
 			model,
 			// A reasoning model spends `max_completion_tokens` on hidden reasoning
@@ -66,7 +73,7 @@ export class OpenAIProvider extends BaseProvider {
 			// before a word is written. Utility calls are small tasks, so they
 			// ask for the least reasoning every reasoning model accepts.
 			...(reasoning
-				? { max_completion_tokens: maxTokens, reasoning_effort: UTILITY_REASONING_EFFORT }
+				? { max_completion_tokens: maxTokens, reasoning_effort: effort }
 				: { max_tokens: maxTokens }),
 			messages,
 		});
